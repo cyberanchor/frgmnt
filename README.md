@@ -333,16 +333,22 @@ On your own computer, forward the port over SSH and open
 `http://127.0.0.1:8080`:
 
 ```bash
-ssh -N -L 8080:127.0.0.1:8080 user@server
+ssh -N -L 127.0.0.1:8080:127.0.0.1:8080 user@server
 ```
+
+`-N` runs no shell: ssh prints nothing more and holds the tunnel until
+Ctrl+C. Without the leading `127.0.0.1:` ssh listens on both `127.0.0.1` and
+`::1`; on a computer with IPv6 turned off it then prints
+`bind [::1]:8080: Cannot assign requested address`. That is harmless, as
+the IPv4 port works.
 
 If sshd limits forwarding with `PermitOpen`, the account needs
 `127.0.0.1:8080` in it. Another local port works as well
-(`-L 9090:127.0.0.1:8080`, then `http://127.0.0.1:9090`): the panel answers
-to any loopback `Host` and to nothing else. Its log says that it listens on
-`0.0.0.0:8080` without TLS: that address is inside the container's own
-network namespace, the host has only the loopback port, and the SSH tunnel
-encrypts the traffic.
+(`-L 127.0.0.1:9090:127.0.0.1:8080`, then `http://127.0.0.1:9090`): the
+panel answers to any loopback `Host` and to nothing else. Its log says that
+it listens on `0.0.0.0:8080` without TLS: that address is inside the
+container's own network namespace, the host has only the loopback port, and
+the SSH tunnel encrypts the traffic.
 
 Everyday commands:
 
