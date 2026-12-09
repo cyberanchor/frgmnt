@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A container image: `Containerfile` builds the static binary and puts it
+  on Alpine 3.25, run as an unprivileged user (uid 10001) with all data in
+  the `/data` volume (`make image`). The panel listens on `0.0.0.0:8080`
+  inside the container with `-allow-host localhost`, so it still answers to
+  loopback names only.
+- A rootless Podman service in `deploy/podman/` (Quadlet): read-only root
+  filesystem, no capabilities, `no-new-privileges`, the port published on
+  the host's `127.0.0.1:8080` only, no CPU or memory limit, a named data
+  volume. `deploy/podman/frgmnt-run.sh` runs the same container without
+  systemd units (`--restart unless-stopped`), for accounts that are
+  confined SELinux users, where `systemctl --user start` of a generated unit
+  is denied. The README section "Container (Podman)" has the SSH tunnel,
+  the volume, backup and restore commands.
+- CI builds the image, runs it with the same hardening and checks the
+  panel, its Host check and a clean stop.
+
 ## 3.0.1 (2026-11-11)
 
 ### Changed

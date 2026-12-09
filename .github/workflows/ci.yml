@@ -77,3 +77,39 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
               -o fragment_checker_web ./cmd/server
           ./fragment_checker_web -version
+
+  container:
+    name: container image (Podman, Alpine)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: podman build
+        run: podman build --pull -t localhost/frgmnt:ci -f Containerfile .
+
+      - name: run it hardened, as deploy/podman/frgmnt.container does
+        run: |
+          podman run -d --name frgmnt \
+              --read-only --read-only-tmpfs=false \
+              --tmpfs /tmp:rw,noexec,nosuid,nodev,mode=1777 \
+              --cap-drop all --security-opt no-new-privileges \
+              --user 10001:10001 --http-proxy=false \
+              -v frgmnt-data:/data:rw,nodev,nosuid,noexec \
+              -p 127.0.0.1:8080:8080 localhost/frgmnt:ci
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:8080/login && break
+            sleep 1
+          done
+          podman exec frgmnt frgmnt version
+          TOKEN=$(podman exec frgmnt frgmnt token -data /data -name ci)
+          curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/health
+          echo
+          # The Host check stays on for the 0.0.0.0 listener (-allow-host).
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: rebind.example' \
+              http://127.0.0.1:8080/login)
+          test "$code" = 403 || { echo "::error::foreign Host got $code, want 403"; exit 1; }
+          # SIGTERM: the panel stops cleanly within the stop timeout.
+          podman stop -t 60 frgmnt
+          test "$(podman inspect frgmnt --format '{{.State.ExitCode}}')" = 0
+          podman logs frgmnt 2>&1 | tail -n 20
+          podman logs frgmnt 2>&1 | grep -q 'server stopped cleanly'
