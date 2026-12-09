@@ -1196,7 +1196,13 @@ main {
 /* The details buttons: the left row keeps its two buttons on one line,
    the right row wraps whole buttons, all of one height. */
 .details-left .row { grid-template-columns: auto auto 1fr; }
-.details-left .row .btn, .details-right .row .btn { white-space: nowrap; }
+.details-left .row .btn, .details-right .row .btn {
+    white-space: nowrap;
+    /* <a class=btn> and <button class=btn> get different fonts from the
+       browser; the same size and line height give them one height. */
+    font-size: 13.5px;
+    line-height: 20px;
+}
 .details-right .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: stretch; }
 .details-right .row .btn { flex: 1 1 auto; justify-content: center; text-align: center; }
 
