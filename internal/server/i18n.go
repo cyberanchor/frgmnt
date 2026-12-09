@@ -129,14 +129,21 @@ func (s *Server) customLang(code string) (*langFile, error) {
 	if s.langDir == "" {
 		return nil, fs.ErrNotExist
 	}
-	f, err := os.Open(filepath.Join(s.langDir, code+".json"))
+	p := filepath.Join(s.langDir, code+".json")
+	// Stat first: opening a FIFO blocks until something writes to it, and
+	// the public login page reads these files.
+	st, err := os.Stat(p)
+	if err != nil {
+		return nil, err
+	}
+	if !st.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s.json is not a regular file", code)
+	}
+	f, err := os.Open(p)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	if st, err := f.Stat(); err == nil && !st.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s.json is not a regular file", code)
-	}
 	data, err := io.ReadAll(io.LimitReader(f, maxLangBytes+1))
 	if err != nil {
 		return nil, err
