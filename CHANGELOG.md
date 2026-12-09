@@ -31,6 +31,11 @@
   only when a browser sends no `Sec-Fetch-Site`. The login page uses the
   `same-origin` referrer policy, so older browsers send the real Origin.
   Tests used curl, which sends neither header.
+- The first name of a list saved as UTF-8 by a Windows editor was counted
+  as invalid and never checked: the file starts with a byte order mark,
+  which was read as part of that name. A list joined with `cat` carries
+  one such mark per file. The mark is now dropped from the start of a
+  name, in the panel and in the console.
 
 ## 3.0.1 (2026-11-11)
 
