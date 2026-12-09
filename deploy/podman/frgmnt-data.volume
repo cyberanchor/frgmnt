@@ -1,0 +1,10 @@
+# Persistent data of the frgmnt container (deploy/podman/frgmnt.container):
+# data.db, settings.json, auth.key, pagecache/, traces/ and console files.
+# Survives restarts, rebuilds and "podman rm"; removed only by
+# "podman volume rm frgmnt-data".
+
+[Unit]
+Description=frgmnt data volume
+
+[Volume]
+VolumeName=frgmnt-data

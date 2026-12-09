@@ -1,0 +1,81 @@
+# frgmnt web panel as a rootless Podman service (Quadlet, Podman 5).
+#
+# Install (as the account that runs it, not root):
+#   podman build -t localhost/frgmnt:latest .
+#   mkdir -p ~/.config/containers/systemd
+#   cp deploy/podman/frgmnt.container deploy/podman/frgmnt-data.volume \
+#      ~/.config/containers/systemd/
+#   systemctl --user daemon-reload
+#   systemctl --user start frgmnt
+#   loginctl enable-linger "$USER"     # start at boot, without a login
+#
+# Where the account is a confined SELinux user (staff_u, user_u),
+# "systemctl --user start" of this generated unit is denied (tclass=service,
+# user_tmp_t): use deploy/podman/frgmnt-run.sh, the same container without
+# systemd units.
+#
+# The panel is published on the host's 127.0.0.1:8080 only. From your own
+# computer: ssh -N -L 8080:127.0.0.1:8080 user@server, then open
+# http://127.0.0.1:8080 and log in with a token from
+#   podman exec frgmnt frgmnt token -data /data -name laptop
+
+[Unit]
+Description=frgmnt web panel (rootless Podman, Alpine)
+Documentation=https://github.com/cyberanchor/frgmnt#container-podman
+
+[Container]
+ContainerName=frgmnt
+Image=localhost/frgmnt:latest
+# The image is built on this host: never pull it from a registry.
+Pull=never
+
+# The network of rootless Podman (pasta on Podman 5): a namespace of its
+# own. The port is published on the host's loopback only: nothing outside
+# the host reaches it, SSH does.
+PublishPort=127.0.0.1:8080:8080
+
+# Database, settings, access key, page cache, traces, console lists.
+Volume=frgmnt-data.volume:/data:rw,nodev,nosuid,noexec
+
+# The unprivileged user of the image. On the host it is a subordinate uid
+# of the account (100000 + 10000 by default): it owns the volume and
+# nothing else.
+User=10001
+Group=10001
+
+# Read-only root filesystem: only /data and a private /tmp are writable.
+ReadOnly=true
+ReadOnlyTmpfs=false
+Tmpfs=/tmp:rw,noexec,nosuid,nodev,mode=1777
+
+# No capabilities and no privilege gain through setuid files. Podman's
+# seccomp filter and the SELinux label (container_t with categories of its
+# own) are on by default and stay on.
+DropCapability=all
+NoNewPrivileges=true
+
+# A minimal init (catatonit) as PID 1: passes SIGTERM on to the panel and
+# reaps what "podman exec" leaves behind.
+RunInit=true
+
+# Never take HTTP(S)_PROXY from the environment of the host account: the
+# checks always go to Fragment directly. (A Podman flag, not the HttpProxy=
+# key, which needs Podman 5.7 or newer.)
+PodmanArgs=--http-proxy=false
+
+# No CPU or memory limit on purpose: the panel gets the whole machine,
+# like a process started by hand. (Podman sets none unless asked.)
+
+LogDriver=journald
+# On SIGTERM the panel waits for the running workers to save their last
+# results.
+StopTimeout=60
+
+[Service]
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=120
+TimeoutStopSec=90
+
+[Install]
+WantedBy=default.target
