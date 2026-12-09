@@ -936,6 +936,21 @@ $("#worker-form").addEventListener("submit", async (ev) => {
 const detailsModal = $("#details-modal");
 const detailsBody = $("#details-body");
 let detailsCurrentId = null;
+// detailsGen grows whenever the rows on screen are thrown away (another
+// worker, a reopen, Clear): an answer asked for before that is dropped.
+// detailsBusy keeps the 2 s poll from asking again while an answer is on
+// its way; two answers for the same cursor appended the same rows twice.
+let detailsGen = 0;
+let detailsBusy = false;
+
+function resetDetailsRows(id) {
+    detailsGen++;
+    detailsBusy = false;
+    $("#details-results").replaceChildren();
+    state.detailsResults.set(id, 0);
+    state.detailsCounts.set(id, {});
+    $("#details-counts").textContent = "";
+}
 
 $$("[data-close]", detailsModal).forEach((b) => b.addEventListener("click", () => {
     detailsModal.setAttribute("hidden", "");
@@ -985,10 +1000,7 @@ async function openDetails(id, inline = false) {
         $("#details-textarea").value = "";
         $("#details-input-info").textContent = "";
     }
-    $("#details-results").replaceChildren();
-    state.detailsResults.set(id, 0);
-    state.detailsCounts.set(id, {});
-    $("#details-counts").textContent = "";
+    resetDetailsRows(id);
     state.detailsFilter = "all";
     $$("#details-filters .chip").forEach((c) => c.classList.toggle("active", c.dataset.filter === "all"));
     $("#details-download").href = `/api/workers/${id}/results/download`;
@@ -998,9 +1010,12 @@ async function openDetails(id, inline = false) {
 }
 
 async function loadDetailsResults(id) {
+    if (detailsBusy) return; // the answer on its way brings the rows; the next poll asks again
+    const gen = detailsGen;
+    detailsBusy = true;
     try {
         const data = await api("GET", `/api/workers/${id}/results?limit=500&after=${state.detailsResults.get(id) || 0}`);
-        if (id !== detailsCurrentId) return; // another worker was opened meanwhile
+        if (gen !== detailsGen || id !== detailsCurrentId) return; // the rows were reset meanwhile
         state.detailsCounts.set(id, data.counts || {});
         renderDetailsCounts(id);
         const rs = data.results || [];
@@ -1013,7 +1028,9 @@ async function loadDetailsResults(id) {
         while (list.children.length > limit) list.removeChild(list.firstChild);
         list.scrollTop = list.scrollHeight;
     } catch (e) {
-        toast(t("toast.loadResultsFailed", { error: e.message }), "error");
+        if (gen === detailsGen) toast(t("toast.loadResultsFailed", { error: e.message }), "error");
+    } finally {
+        if (gen === detailsGen) detailsBusy = false;
     }
 }
 
@@ -1096,10 +1113,7 @@ $("#details-clear").addEventListener("click", async () => {
     if (!confirm(t("confirm.clear"))) return;
     try {
         await api("POST", `/api/workers/${id}/clear`);
-        $("#details-results").replaceChildren();
-        state.detailsResults.set(id, 0);
-        state.detailsCounts.set(id, {});
-        renderDetailsCounts(id);
+        resetDetailsRows(id);
         toast(t("toast.cleared"), "ok");
     } catch (e) { toast(e.message, "error"); }
 });
