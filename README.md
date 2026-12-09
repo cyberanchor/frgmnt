@@ -42,7 +42,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o frgmnt ./cmd/frgmnt
 Go **1.26+** (build releases with the newest Go: the standard library's
 security fixes, in net/http and crypto/tls for one, come with it), no CGO,
 no system SQLite. `./frgmnt version` prints
-`frgmnt 3.0.1` (the console, the panel and its header show the same version); `./frgmnt help`, `./frgmnt check -h` and
+`frgmnt 3.1.0` (the console, the panel and its header show the same version); `./frgmnt help`, `./frgmnt check -h` and
 `./frgmnt web -h` and `./frgmnt token -h` list every flag. The old shorthands still work:
 `./frgmnt -input ...` runs `check`, `./frgmnt -addr ...` runs `web`.
 
@@ -154,8 +154,12 @@ answers with a Cloudflare challenge (see above).
 ./frgmnt web -addr 127.0.0.1:9090 -data ./var -log-level debug
 ```
 
-- **Worker tiles**: independent checker sessions, each with its own config,
-  input list, progress bar and status breakdown. Start runs from scratch,
+- **Workers**: independent checker sessions, each with its own config,
+  input list, progress bar and status breakdown, in four layouts: cards,
+  a compact list, a table that sorts by any column, and master–detail (the
+  list on the left, the selected worker with its input and results on the
+  right). The table and master–detail also show each worker's speed and
+  throttling pauses; the layout is remembered per browser. Start runs from scratch,
   Resume continues from the first unchecked name and checks names that
   ended with an error again. Start all starts new
   workers and continues stopped ones (it never deletes results; finished
@@ -167,8 +171,15 @@ answers with a Cloudflare challenge (see above).
   and deletes the others; the panel asks first when there are results.
 - **Results**: filter chips per status, plain-text download, confidence,
   evidence and cache marks.
-- **Settings**: defaults for new workers (workers, rate, retries, timeout),
-  theme, log level, history limit; saved to `data/settings.json`.
+- **Settings**: defaults for new workers (workers, max conns, rate,
+  retries, retry delay, timeout), theme, log level, history limit; saved to
+  `data/settings.json`. Five presets, from *careful* (2 requests a second)
+  to *aggressive* (250 parallel checks, no limit), fill the defaults or a
+  single worker's editor, and every field is described under the form.
+- **Languages**: English and Russian, chosen in the top bar (the login page
+  follows the choice); more without a rebuild, see [Languages](#languages).
+- **Help** tab: the workers, lists, statuses, presets, throttling and what
+  to do when something goes wrong.
 - **Logs** with a topic filter, pause and live tail; a **debug console** that
   sends raw API calls; progress in the tab title.
 - **State survives restarts**: workers, inputs, checked flags and results.
@@ -188,6 +199,34 @@ answers with a Cloudflare challenge (see above).
 | `-pprof` | | Serve pprof under `/debug/pprof/`, behind the login |
 | `-tls-keylog` | | Append the TLS keys of every run to a file for Wireshark (keep it private) |
 | `-version` | | Print the version |
+
+### Languages
+
+The panel speaks English and Russian; the menu in the top bar switches,
+and the choice is kept in the `frgmnt_lang` cookie, which the login page
+reads too (otherwise it follows the browser's language). A language of your
+own needs no rebuild: copy
+[`internal/staticfs/web/i18n/en.json`](internal/staticfs/web/i18n/en.json)
+(the Help tab links it), translate the values, keep the keys and every
+`{placeholder}`, set `"_meta": {"name": "Deutsch"}`, and save it as
+`<data>/i18n/<code>.json`, e.g. `de.json` or `pt-br.json`. Reload the page;
+the panel reads the files on every request. Keys you leave out are shown in
+English, and a file named like a built-in language (`ru.json`) overrides
+those strings one by one. Count strings have plural forms as
+`Intl.PluralRules` names them (`key.one`, `key.few`, `key.many`,
+`key.other`).
+
+```bash
+cp internal/staticfs/web/i18n/en.json de.json    # translate it, then:
+cp de.json ./data/i18n/                          # the panel made ./data/i18n at start
+podman exec -i frgmnt sh -c 'cat > /data/i18n/de.json' < de.json   # in the container
+```
+
+A file that cannot be used (invalid JSON, a value that is not a string,
+over 1 MiB, a name that is not a lower-case language code) is listed with
+the reason on the Help tab and in `GET /api/i18n`. Every string is shown as
+text, never as HTML, and the login page escapes them, so a translation file
+cannot add markup or scripts.
 
 ### Access
 
@@ -212,7 +251,7 @@ second.
 Two ways to reach the panel, both with a token:
 
 - **SSH**: keep the default `-addr 127.0.0.1:8080` and open
-  `ssh -L 8080:127.0.0.1:8080 server`, then `http://localhost:8080`.
+  `ssh -N -L 127.0.0.1:8080:127.0.0.1:8080 server`, then `http://localhost:8080`.
 - **A domain with a certificate**: either a TLS reverse proxy in front
   (nginx, Caddy) with the default `-addr` and
   `-allow-host panel.example.com`, or the panel serves HTTPS itself:
@@ -254,6 +293,7 @@ In a container, see [Container (Podman)](#container-podman).
 | GET / DELETE | `/api/workers/{id}/trace` | The worker's trace (gzip JSON Lines, the older segment first), or delete it (not while it runs) |
 | GET | `/debug/pprof/...` | pprof, with `frgmnt web -pprof` only |
 | GET | `/api/logs` · `/api/logs/stream` | Recent log entries (`?topic=ID&limit=N`), SSE live tail |
+| GET | `/api/i18n` · `/api/i18n/{lang}` | The languages (with the reason a custom file is not used); the strings of one |
 
 Bodies are JSON (50 MB cap; uploads 100 MB). Config limits: `workers` and
 `max_conns` up to 1000, `rate_rps` up to 1000, `retries` up to 10,
@@ -283,6 +323,7 @@ data/
   auth.key         # the key that signs access tokens (mode 0600); replace it with "frgmnt token -rotate"
   pagecache/       # gzipped Fragment pages + JSON metadata, two-level shards
   traces/          # <id>.jsonl.gz (+ <id>.1.jsonl.gz): the traces of workers with "Write a trace" (mode 0600)
+  i18n/            # <code>.json: your own translations (see Languages)
 ```
 
 ## Container (Podman)
@@ -310,6 +351,7 @@ systemctl --user start frgmnt
 loginctl enable-linger "$USER"                       # start at boot, without a login
 
 podman exec frgmnt frgmnt token -data /data -name laptop     # an access token
+podman exec -i frgmnt sh -c 'cat > /data/i18n/de.json' < de.json   # a translation
 ```
 
 Or plain Podman, without systemd units: [`deploy/podman/frgmnt-run.sh`](deploy/podman/frgmnt-run.sh)
@@ -444,6 +486,10 @@ million names take almost four days. Workers beyond `rate × answer time × 2`
 (5 workers for `-rate 5` and half-second answers) only wait for starts. For
 lists of several million names use `-no-dedup` in the console; in the panel
 the database is the limit on a small disk.
+
+In the panel, the presets on the Settings tab are starting points for this
+trade-off; Fragment publishes no limits, so watch the pause count (table
+and master–detail layouts) and step down when it grows.
 
 ## Page cache
 
@@ -591,12 +637,12 @@ internal/cli/        console mode: flags, input, -resume, -filter, results file,
 internal/webapp/     web mode bootstrap and shutdown, the token command
 internal/auth/       access tokens: the key in <data>/auth.key, issuing and checking JWTs
 internal/checker/    the engine of both modes: HTTP, retries, cooldown, parser, page cache
-internal/worker/     worker tiles: lifecycle, input producer, result writer
-internal/server/     REST + SSE, request guard
+internal/worker/     workers: lifecycle, input producer, result writer
+internal/server/     REST + SSE, request guard, translations (built-in and <data>/i18n)
 internal/store/      SQLite schema, migrations, settings.json
 internal/logbus/     in-memory log ring and SSE fan-out
 internal/version/    the one version number of every mode
-internal/staticfs/   embedded panel (index.html, styles.css, app.js)
+internal/staticfs/   embedded panel (index.html, styles.css, app.js, i18n.js, i18n/<lang>.json)
 tests/               black-box suite and HTML fixtures
 Containerfile        container image: Alpine + the static binary, uid 10001
 deploy/podman/       rootless Podman: Quadlet units (container, data volume), frgmnt-run.sh without them

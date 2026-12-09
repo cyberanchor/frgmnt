@@ -1,9 +1,26 @@
 # Changelog
 
-## Unreleased
+## 3.1.0 (2026-12-09)
 
 ### Added
 
+- The panel speaks English and Russian: a language menu in the top bar,
+  the choice kept in the `frgmnt_lang` cookie. Languages of your own go
+  into `<data>/i18n/<code>.json` and need no rebuild; a file named like a
+  built-in language overrides its strings. `GET /api/i18n` lists the
+  languages (with the reason a file is not used), `GET /api/i18n/<code>`
+  serves one. Strings are inserted as text only.
+- Four layouts for the workers: cards, a compact list, a table that sorts
+  by any column, and master–detail with the selected worker's input and
+  results beside the list. The table and master–detail show each worker's
+  speed and throttling pauses.
+- Settings presets, from careful (2 requests a second) to aggressive (250
+  parallel checks, no rate limit), for the defaults and in the worker
+  editor, and a description with examples of every setting under the form.
+- A Help tab: workers, lists, statuses, results, settings, presets,
+  throttling, logs, the console, languages and troubleshooting.
+- Settings `default_max_conns` and `default_retry_delay_ms`: a new worker
+  always got 8 connections and a 500 ms retry delay.
 - A container image: `Containerfile` builds the static binary and puts it
   on Alpine 3.25, run as an unprivileged user (uid 10001) with all data in
   the `/data` volume (`make image`). The panel listens on `0.0.0.0:8080`
@@ -20,8 +37,28 @@
 - CI builds the image, runs it with the same hardening and checks the
   panel, its Host check and a clean stop.
 
+### Changed
+
+- The project is called frgmnt everywhere: the web-only binary is
+  `frgmnt-web` (built from `cmd/frgmnt-web`, was `fragment_checker_web`),
+  and the panel, the login page and the license say frgmnt. A theme saved
+  in the browser under the old key is kept.
+- The login page is translated on the server, without a script, and no
+  longer explains how tokens are made.
+- The log-out button is an icon drawn in SVG (the ⎋ character was missing
+  from some fonts).
+- Reopening a worker's details keeps the text typed into its list box.
+
+### Removed
+
+- Browser notifications when a worker finishes, and the permission prompt
+  for them.
+
 ### Fixed
 
+- The results view could show rows twice: its poll asked again while an
+  answer was still on its way (slow on a busy server), and an answer for
+  a list that had just been cleared or reopened was still appended.
 - No browser could log in to the panel: the token form answered
   `{"error":"cross-origin request blocked"}`. `login.html` set the referrer
   policy `no-referrer`, so the browser sent `Origin: null` with the form,
