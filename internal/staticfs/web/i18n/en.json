@@ -1,0 +1,7 @@
+{
+  "_meta": {"name": "English"},
+  "login.label": "Access token",
+  "login.submit": "Enter",
+  "login.failed": "That token is not valid: it is mistyped, expired, or its key was rotated.",
+  "login.language": "Language"
+}

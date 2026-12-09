@@ -4,7 +4,6 @@
 package server
 
 import (
-	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -41,7 +40,8 @@ type Server struct {
 	keeper     *auth.Keeper // nil: no access tokens (tests)
 	tlsCert    string       // PEM files for HTTPS; "" = plain HTTP
 	tlsKey     string
-	pprof      bool // /debug/pprof/ is served (behind the login)
+	pprof      bool   // /debug/pprof/ is served (behind the login)
+	langDir    string // custom translations (<data>/i18n); "" = built-in only
 	mux        *http.ServeMux
 	handler    http.Handler // mux behind guard() and requireToken()
 }
@@ -67,6 +67,10 @@ type Options struct {
 	// Pprof serves the pprof endpoints under /debug/pprof/, behind the
 	// login like everything else (frgmnt web -pprof).
 	Pprof bool
+
+	// LangDir holds custom translations, <code>.json (see i18n.go); the
+	// web mode uses <data>/i18n. "" offers the built-in languages only.
+	LangDir string
 }
 
 // New assembles a Server but does NOT start listening.
@@ -82,6 +86,7 @@ func New(opt Options) *Server {
 		tlsCert:    opt.TLSCert,
 		tlsKey:     opt.TLSKey,
 		pprof:      opt.Pprof,
+		langDir:    opt.LangDir,
 		mux:        http.NewServeMux(),
 	}
 	s.routes()
@@ -169,6 +174,7 @@ const minimalLogin = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>ac
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet, http.MethodHead:
+		lang := s.loginLang(w, r)
 		if tok := tokenFrom(r); tok != "" {
 			if _, err := s.keeper.Verify(tok); err == nil {
 				http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -181,10 +187,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 				page = data
 			}
 		}
-		if r.URL.Query().Get("failed") != "" {
-			page = bytes.Replace(page, []byte("<!--error-->"), []byte(`<div class="error">That token is not valid: `+
-				`it is mistyped, expired, or its key was rotated.</div>`), 1)
-		}
+		page = s.renderLogin(page, lang, r.URL.Query().Get("failed") != "")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Frame-Options", "DENY")
@@ -506,6 +509,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/workers-bulk/stop", s.handleBulkStop)
 	s.mux.HandleFunc("/api/logs", s.handleLogs)
 	s.mux.HandleFunc("/api/logs/stream", s.handleLogStream)
+	s.mux.HandleFunc("/api/i18n", s.handleI18n)
+	s.mux.HandleFunc("/api/i18n/", s.handleI18n)
 	if s.pprof {
 		// CPU, heap, goroutines, block and mutex contention, the execution
 		// trace; behind requireToken like every other path.

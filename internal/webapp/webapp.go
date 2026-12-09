@@ -138,6 +138,13 @@ func Main(args []string) int {
 	if err != nil {
 		log.Fatalf("embed sub-fs: %v", err)
 	}
+	// Custom translations: <data>/i18n/<code>.json. The directory is made
+	// here so a file can be copied in without creating it first.
+	langDir := filepath.Join(absData, "i18n")
+	if err := os.MkdirAll(langDir, 0o755); err != nil {
+		bus.Publish(logbus.LevelWarn, "", "custom translations are off: "+err.Error())
+		langDir = ""
+	}
 	srv := server.New(server.Options{
 		Addr:       *addr,
 		AllowHosts: splitHosts(*allowHosts),
@@ -149,6 +156,7 @@ func Main(args []string) int {
 		TLSCert:    *tlsCert,
 		TLSKey:     *tlsKey,
 		Pprof:      *pprofOn,
+		LangDir:    langDir,
 	})
 	if *pprofOn {
 		profiling.EnableContention()
