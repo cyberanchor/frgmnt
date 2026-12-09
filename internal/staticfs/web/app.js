@@ -310,7 +310,8 @@ async function pollWorkers() {
 }
 
 // measureSpeed keeps names per second of every running worker, smoothed
-// over the last polls.
+// over the last polls. A button also reloads the workers; a sample that
+// close to the last one is skipped, as its tiny gap made the speed jump.
 function measureSpeed(workers) {
     const now = performance.now();
     const seen = new Set();
@@ -318,11 +319,14 @@ function measureSpeed(workers) {
         seen.add(w.id);
         const checked = (w.stats && w.stats.checked) || 0;
         const prev = state.speed.get(w.id);
-        let rate = null;
-        if (w.status === "running" && prev && now > prev.at) {
-            const inst = Math.max(0, (checked - prev.checked) / ((now - prev.at) / 1000));
-            rate = prev.rate === null ? inst : prev.rate * 0.6 + inst * 0.4;
+        if (w.status !== "running" || !prev) {
+            state.speed.set(w.id, { at: now, checked, rate: null });
+            continue;
         }
+        const gap = now - prev.at;
+        if (gap < 800) continue;
+        const inst = Math.max(0, (checked - prev.checked) / (gap / 1000));
+        const rate = prev.rate === null ? inst : prev.rate * 0.6 + inst * 0.4;
         state.speed.set(w.id, { at: now, checked, rate });
     }
     for (const id of state.speed.keys()) if (!seen.has(id)) state.speed.delete(id);
