@@ -1410,8 +1410,8 @@ const maxNameToken = 4096
 // ScanNames splits a list into names the way both modes read lists: names
 // are separated by spaces, tabs, new lines, commas and semicolons; a "|"
 // ends the names of its line, so a results file ("@name | status") can be
-// read back as a list; a leading "@" is stripped and names are
-// lower-cased. It reads byte by byte, so one huge line (a single-line CSV
+// read back as a list; a UTF-8 byte order mark and a leading "@" are
+// stripped and names are lower-cased. It reads byte by byte, so one huge line (a single-line CSV
 // export) works like one name per line, and memory does not grow with the
 // file. fn gets every token in order, valid or not (a token longer than
 // maxNameToken is cut there; it is invalid anyway); it may return an error
@@ -1428,11 +1428,13 @@ func ScanNames(r io.Reader, fn func(name string) error) error {
 		if len(tok) == 0 {
 			return nil
 		}
-		// One leading "@" is dropped and the name lower-cased: ASCII in
-		// place (one allocation per name), anything else by
-		// strings.ToLower, which gives the same result for ASCII.
-		t := tok
-		if t[0] == '@' {
+		// A UTF-8 byte order mark is not part of the name: Windows editors
+		// start a file with one, and cat keeps it at the start of every
+		// file it joins. Then one leading "@" is dropped and the name
+		// lower-cased: ASCII in place (one allocation per name), anything
+		// else by strings.ToLower, which gives the same result for ASCII.
+		t := bytes.TrimPrefix(tok, utf8BOM)
+		if len(t) > 0 && t[0] == '@' {
 			t = t[1:]
 		}
 		ascii := true
@@ -1500,6 +1502,9 @@ func ScanNames(r io.Reader, fn func(name string) error) error {
 // nameSep marks the bytes that end a name in ScanNames. "|" also ends the
 // names of its line.
 var nameSep = [256]bool{'\n': true, '\r': true, ' ': true, '\t': true, ',': true, ';': true, '|': true}
+
+// utf8BOM is the byte order mark that ScanNames drops from a name.
+var utf8BOM = []byte{0xEF, 0xBB, 0xBF}
 
 // ParseNamesReader reads a list with ScanNames and returns the valid names
 // without duplicates, in order, and the number of invalid ones.

@@ -386,6 +386,11 @@ func TestScanNamesRules(t *testing.T) {
 		"one|two three\nfour":                          {"one", "four"},
 		"":                                             nil,
 		"@ , ;\n":                                      nil,
+		// A UTF-8 file from a Windows editor starts with a byte order mark,
+		// which made its first name invalid; cat keeps one per joined file.
+		"\ufeffAlice_One\r\nbobby\n": {"alice_one", "bobby"},
+		"\ufeff@Carol\n\ufeffdave":   {"carol", "dave"},
+		"\ufeff\n":                   nil,
 	}
 	for in, want := range cases {
 		var got []string
