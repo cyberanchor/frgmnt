@@ -94,6 +94,14 @@
                     <input type="number" id="set-default-timeout" min="1" max="120" />
                 </label>
                 <label class="field">
+                    <span class="field-label">Default max conns</span>
+                    <input type="number" id="set-default-conns" min="1" max="64" />
+                </label>
+                <label class="field">
+                    <span class="field-label">Default retry delay (ms)</span>
+                    <input type="number" id="set-default-retry-delay" min="1" max="60000" />
+                </label>
+                <label class="field">
                     <span class="field-label">UI history limit</span>
                     <input type="number" id="set-history-limit" min="50" max="10000" />
                 </label>
@@ -183,7 +191,7 @@
                     </label>
                     <label class="field">
                         <span class="field-label">Retry delay (ms)</span>
-                        <input type="number" id="worker-retry-delay" min="0" max="60000" />
+                        <input type="number" id="worker-retry-delay" min="1" max="60000" />
                     </label>
                     <label class="field">
                         <span class="field-label">Timeout (s)</span>

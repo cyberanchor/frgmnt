@@ -795,25 +795,29 @@ func (s *Store) CountByStatus(ctx context.Context, workerID string) (map[string]
 // written back on every PUT /api/settings. Stored in JSON next to the DB
 // for easy manual editing.
 type Settings struct {
-	Theme           string `json:"theme"`             // "light" or "dark"
-	LogLevel        string `json:"log_level"`         // matches logbus.Level strings
-	DefaultWorkers  int    `json:"default_workers"`   // workers per new Worker tile
-	DefaultRateRPS  int    `json:"default_rate_rps"`  // 0 = unlimited
-	DefaultRetries  int    `json:"default_retries"`   // 0..10
-	DefaultTimeout  int    `json:"default_timeout_s"` // seconds
-	HistoryLimitMax int    `json:"history_limit_max"` // max recent results streamed to UI
+	Theme               string `json:"theme"`                  // "light" or "dark"
+	LogLevel            string `json:"log_level"`              // matches logbus.Level strings
+	DefaultWorkers      int    `json:"default_workers"`        // workers per new Worker tile
+	DefaultRateRPS      int    `json:"default_rate_rps"`       // 0 = unlimited
+	DefaultRetries      int    `json:"default_retries"`        // 0..10
+	DefaultTimeout      int    `json:"default_timeout_s"`      // seconds
+	DefaultMaxConns     int    `json:"default_max_conns"`      // TLS connections of a new worker
+	DefaultRetryDelayMs int    `json:"default_retry_delay_ms"` // wait before a retry
+	HistoryLimitMax     int    `json:"history_limit_max"`      // max recent results streamed to UI
 }
 
 // DefaultSettings returns sensible defaults for a fresh install.
 func DefaultSettings() Settings {
 	return Settings{
-		Theme:           "dark",
-		LogLevel:        "info",
-		DefaultWorkers:  50,
-		DefaultRateRPS:  0,
-		DefaultRetries:  2,
-		DefaultTimeout:  15,
-		HistoryLimitMax: 500,
+		Theme:               "dark",
+		LogLevel:            "info",
+		DefaultWorkers:      50,
+		DefaultRateRPS:      0,
+		DefaultRetries:      2,
+		DefaultTimeout:      15,
+		DefaultMaxConns:     8,
+		DefaultRetryDelayMs: 500,
+		HistoryLimitMax:     500,
 	}
 }
 
@@ -854,6 +858,15 @@ func (s *Store) loadSettings() error {
 	}
 	if loaded.HistoryLimitMax == 0 {
 		loaded.HistoryLimitMax = def.HistoryLimitMax
+	}
+	// default_max_conns and default_retry_delay_ms came with 3.1.0, and 0
+	// is not a usable value for either (the engine would use its own
+	// default instead).
+	if loaded.DefaultMaxConns == 0 {
+		loaded.DefaultMaxConns = def.DefaultMaxConns
+	}
+	if loaded.DefaultRetryDelayMs == 0 {
+		loaded.DefaultRetryDelayMs = def.DefaultRetryDelayMs
 	}
 	s.settings = loaded
 	return nil

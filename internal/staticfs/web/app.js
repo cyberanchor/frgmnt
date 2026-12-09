@@ -443,10 +443,10 @@ function defaultConfig() {
     const s = state.settings || {};
     return {
         workers: s.default_workers || 50,
-        max_conns: 8,
+        max_conns: s.default_max_conns || 8,
         rate_rps: s.default_rate_rps || 0,
         retries: s.default_retries ?? 2,
-        retry_delay_ns: 500_000_000,
+        retry_delay_ns: (s.default_retry_delay_ms || 500) * 1_000_000,
         rl_wait_max_ns: 30_000_000_000,
         timeout_ns: (s.default_timeout_s || 15) * 1_000_000_000,
         read_limit: 16384,
@@ -692,6 +692,8 @@ function renderSettings() {
     $("#set-default-rate").value = s.default_rate_rps ?? 0;
     $("#set-default-retries").value = s.default_retries ?? 2;
     $("#set-default-timeout").value = s.default_timeout_s ?? 15;
+    $("#set-default-conns").value = s.default_max_conns ?? 8;
+    $("#set-default-retry-delay").value = s.default_retry_delay_ms ?? 500;
     $("#set-history-limit").value = s.history_limit_max ?? 500;
 }
 
@@ -703,6 +705,8 @@ $("#settings-save").addEventListener("click", async () => {
         default_rate_rps: +$("#set-default-rate").value || 0,
         default_retries: +$("#set-default-retries").value || 0,
         default_timeout_s: +$("#set-default-timeout").value || 15,
+        default_max_conns: +$("#set-default-conns").value || 8,
+        default_retry_delay_ms: +$("#set-default-retry-delay").value || 500,
         history_limit_max: +$("#set-history-limit").value || 500,
     };
     try {

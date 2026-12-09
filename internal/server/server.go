@@ -669,6 +669,8 @@ func validateSettings(v store.Settings) error {
 		check("default_rate_rps", v.DefaultRateRPS, 0, checker.MaxRateRPS),
 		check("default_retries", v.DefaultRetries, 0, checker.MaxRetries),
 		check("default_timeout_s", v.DefaultTimeout, 1, 600),
+		check("default_max_conns", v.DefaultMaxConns, 1, checker.MaxConnLimit),
+		check("default_retry_delay_ms", v.DefaultRetryDelayMs, 1, maxRetryDelayMs),
 		check("history_limit_max", v.HistoryLimitMax, 1, 100000),
 	} {
 		if err != nil {
@@ -771,8 +773,18 @@ func defaultConfigFromSettings(s store.Settings) checker.Config {
 	if s.DefaultTimeout > 0 {
 		def.Timeout = time.Duration(s.DefaultTimeout) * time.Second
 	}
+	if s.DefaultMaxConns > 0 && s.DefaultMaxConns <= checker.MaxConnLimit {
+		def.MaxConns = s.DefaultMaxConns
+	}
+	if s.DefaultRetryDelayMs > 0 && s.DefaultRetryDelayMs <= maxRetryDelayMs {
+		def.RetryDelay = time.Duration(s.DefaultRetryDelayMs) * time.Millisecond
+	}
 	return def
 }
+
+// maxRetryDelayMs is the longest default retry delay: the engine accepts
+// retry_delay_ns up to one minute.
+const maxRetryDelayMs = 60_000
 
 // checkCacheDir refuses a page-cache directory set through the API. The
 // directory comes from the panel's -cache-dir flag (default

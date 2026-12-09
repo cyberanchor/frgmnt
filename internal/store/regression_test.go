@@ -142,6 +142,29 @@ func TestSettingsMissingKeysGetDefaults(t *testing.T) {
 	}
 }
 
+// default_max_conns and default_retry_delay_ms came with 3.1.0. A file that
+// has 0 for them (written by hand) gets the defaults, as a missing key does.
+func TestSettingsZeroConnsAndRetryDelayGetDefaults(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "data")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	body := `{"default_max_conns":0,"default_retry_delay_ms":0}`
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	got, def := s.GetSettings(), DefaultSettings()
+	if got.DefaultMaxConns != def.DefaultMaxConns || got.DefaultRetryDelayMs != def.DefaultRetryDelayMs {
+		t.Errorf("max conns %d, retry delay %d ms; want %d and %d",
+			got.DefaultMaxConns, got.DefaultRetryDelayMs, def.DefaultMaxConns, def.DefaultRetryDelayMs)
+	}
+}
+
 // A settings file saved with the old "trace" log level loads as debug: the
 // panel no longer offers trace (its detail is in a worker's trace file).
 func TestSettingsOldTraceLevelLoadsAsDebug(t *testing.T) {

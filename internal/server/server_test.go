@@ -445,6 +445,8 @@ func TestSettingsRejectsOutOfRange(t *testing.T) {
 		`{"default_rate_rps":-5}`, `{"default_retries":11}`, `{"default_workers":0}`,
 		`{"default_workers":100000}`, `{"default_timeout_s":0}`, `{"theme":"blue"}`,
 		`{"log_level":"loud"}`, `{"history_limit_max":-1}`,
+		`{"default_max_conns":0}`, `{"default_max_conns":100000}`,
+		`{"default_retry_delay_ms":0}`, `{"default_retry_delay_ms":60001}`,
 	} {
 		if rec := do(t, s, "PUT", "/api/settings", "application/json", body, nil); rec.Code != http.StatusBadRequest {
 			t.Errorf("PUT %s -> %d %s, want 400", body, rec.Code, rec.Body.String())
@@ -465,6 +467,32 @@ func TestSettingsRejectsOutOfRange(t *testing.T) {
 	}
 	if rec := do(t, s, "POST", "/api/workers", "application/json", `{"name":"w2"}`, nil); rec.Code != http.StatusCreated {
 		t.Errorf("POST /api/workers with default_rate_rps -5 in settings.json: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// The connections and the retry delay of a new worker were fixed at 8 and
+// 500 ms: the settings had no defaults for them, so a preset could not set
+// them. A config that names them keeps its own values.
+func TestNewWorkerTakesConnsAndRetryDelayFromSettings(t *testing.T) {
+	s, _ := newTestServer(t)
+	if rec := do(t, s, "PUT", "/api/settings", "application/json",
+		`{"default_max_conns":3,"default_retry_delay_ms":1500}`, nil); rec.Code != http.StatusOK {
+		t.Fatalf("PUT settings: %d %s", rec.Code, rec.Body.String())
+	}
+	rec := do(t, s, "POST", "/api/workers", "application/json", `{"name":"w"}`, nil)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
+	}
+	if cfg := decodeView(t, rec).Config; cfg.MaxConns != 3 || cfg.RetryDelay != 1500*time.Millisecond {
+		t.Errorf("new worker: max_conns %d, retry delay %v; want 3 and 1.5s", cfg.MaxConns, cfg.RetryDelay)
+	}
+	rec = do(t, s, "POST", "/api/workers", "application/json",
+		`{"name":"own","config":{"max_conns":5,"retry_delay_ns":200000000}}`, nil)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create with config: %d %s", rec.Code, rec.Body.String())
+	}
+	if cfg := decodeView(t, rec).Config; cfg.MaxConns != 5 || cfg.RetryDelay != 200*time.Millisecond {
+		t.Errorf("own config: max_conns %d, retry delay %v; want 5 and 200ms", cfg.MaxConns, cfg.RetryDelay)
 	}
 }
 
