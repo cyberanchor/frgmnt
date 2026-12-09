@@ -94,7 +94,6 @@ const state = {
     settings: null,
     logsTopic: "",
     logsPaused: false,
-    notifyOnComplete: true,   // window.Notification("completed")
     titleBase: document.title,
 };
 
@@ -194,8 +193,6 @@ async function loadWorkers(quiet = false) {
         if (!quiet) toast("Failed to load workers: " + e.message, "error");
         return;
     }
-    const prevStatus = new Map();
-    for (const [id, w] of state.workers) prevStatus.set(id, w.status);
     const listChanged = workers.length !== state.workers.size ||
         workers.some((w) => state.workers.get(w.id)?.name !== w.name);
     state.workers.clear();
@@ -203,13 +200,6 @@ async function loadWorkers(quiet = false) {
     renderWorkers();
     if (listChanged) refreshLogsTopicFilter();
     refreshTitle();
-    // Notification on transition: running -> done / error.
-    for (const w of workers) {
-        const before = prevStatus.get(w.id);
-        if (before === "running" && (w.status === "done" || w.status === "error")) {
-            notifyComplete(w);
-        }
-    }
 }
 
 function renderWorkers() {
@@ -625,32 +615,6 @@ function buildResultRow(r) {
     return div;
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Browser notification on worker completion                                 */
-/* -------------------------------------------------------------------------- */
-
-function notifyComplete(w) {
-    if (!state.notifyOnComplete) return;
-    if (typeof Notification === "undefined") return;
-    if (Notification.permission !== "granted") return;
-    const s = w.stats || {};
-    const total = s.total || w.total || 0;
-    const checked = s.checked || 0;
-    const verb = w.status === "error" ? "errored" : "completed";
-    const body = `${checked}/${total} · free=${s.free||0} taken=${s.taken||0} sold=${s.sold||0} err=${s.errors||0}`;
-    try {
-        new Notification(`Worker ${w.name} ${verb}`, { body, silent: false });
-    } catch {}
-}
-
-function maybeRequestNotificationPermission() {
-    if (typeof Notification === "undefined") return;
-    if (Notification.permission === "default") {
-        // Best-effort; some browsers require a user gesture.
-        try { Notification.requestPermission().catch(() => {}); } catch {}
-    }
-}
-
 // confirmNewList asks before a new list replaces one that has results:
 // the results of names that are not in the new list are deleted.
 async function confirmNewList(id) {
@@ -883,7 +847,6 @@ $("#console-clear").addEventListener("click", () => { $("#console-output").inner
     await loadRecentLogs();
     openLogStream();
     refreshTitle();
-    maybeRequestNotificationPermission();
     // Live tile updates (see pollWorkers).
     setInterval(pollWorkers, 1000);
     setInterval(refreshTitle, 1500);

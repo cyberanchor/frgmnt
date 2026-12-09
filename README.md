@@ -170,8 +170,7 @@ answers with a Cloudflare challenge (see above).
 - **Settings**: defaults for new workers (workers, rate, retries, timeout),
   theme, log level, history limit; saved to `data/settings.json`.
 - **Logs** with a topic filter, pause and live tail; a **debug console** that
-  sends raw API calls; progress in the tab title; browser notifications when a
-  worker finishes.
+  sends raw API calls; progress in the tab title.
 - **State survives restarts**: workers, inputs, checked flags and results.
   On Ctrl+C the panel waits for running workers to save their last results;
   a second Ctrl+C quits at once.
