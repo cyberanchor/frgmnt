@@ -15,7 +15,9 @@ import (
 	"time"
 
 	"github.com/cyberanchor/frgmnt/internal/auth"
+	"github.com/cyberanchor/frgmnt/internal/checker"
 	"github.com/cyberanchor/frgmnt/internal/staticfs"
+	"github.com/cyberanchor/frgmnt/internal/worker"
 )
 
 // realStatic returns the embedded web files, as the web mode serves them.
@@ -415,6 +417,100 @@ func TestBuiltinTranslationsComplete(t *testing.T) {
 				}
 			}
 			t.Errorf("%s.json has %q, which English does not have", code, k)
+		}
+	}
+}
+
+// keyLiteralRE finds string literals in app.js that look like translation
+// keys: t("tab.workers"), labels in tables, ternaries and maps alike.
+var keyLiteralRE = regexp.MustCompile(`"((?:about|act|btn|cfg|col|confirm|console|details|error|field|help|logs|md|modal|opt|preset|presets|pv|res|set|settings|stat|status|tab|toast|top|unit|view|workers|wstatus)\.[a-zA-Z0-9_.]+)"`)
+
+// listLiteral reads a constant array of app.js, e.g. HELP_SECTIONS.
+func listLiteral(t *testing.T, js, name string) []string {
+	t.Helper()
+	m := regexp.MustCompile(`(?s)const ` + name + ` = \[(.*?)\];`).FindStringSubmatch(js)
+	if m == nil {
+		t.Fatalf("app.js has no %s", name)
+	}
+	var out []string
+	for _, q := range regexp.MustCompile(`"([a-z_]+)"`).FindAllStringSubmatch(m[1], -1) {
+		out = append(out, q[1])
+	}
+	return out
+}
+
+// Every key the page uses has an English string: the static ones in
+// index.html, the literal ones in the scripts and the families the code
+// builds from data (statuses, presets, setting and help sections).
+func TestUIKeysHaveEnglishStrings(t *testing.T) {
+	static := realStatic(t)
+	data, err := fs.ReadFile(static, "i18n/en.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	en, err := parseLang(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := func(key string) bool {
+		if _, ok := en.strings[key]; ok {
+			return true
+		}
+		_, one := en.strings[key+".one"]
+		_, other := en.strings[key+".other"]
+		return one && other // a plural key, used with tn()
+	}
+	need := map[string]string{} // key -> where it is used
+	html, err := fs.ReadFile(static, "index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range regexp.MustCompile(`data-i18n(?:-title|-placeholder|-aria)?="([^"]+)"`).FindAllStringSubmatch(string(html), -1) {
+		need[m[1]] = "index.html"
+	}
+	var js string
+	for _, f := range []string{"app.js", "i18n.js"} {
+		b, err := fs.ReadFile(static, f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range keyLiteralRE.FindAllStringSubmatch(string(b), -1) {
+			need[m[1]] = f
+		}
+		if f == "app.js" {
+			js = string(b)
+		}
+	}
+	for _, s := range checker.AllStatuses {
+		need["status."+string(s)] = "checker.AllStatuses"
+	}
+	for _, s := range []worker.Status{worker.StatusIdle, worker.StatusReady, worker.StatusRunning,
+		worker.StatusPaused, worker.StatusDone, worker.StatusError} {
+		need["wstatus."+string(s)] = "worker statuses"
+	}
+	for _, k := range listLiteral(t, js, "STAT_KEYS") {
+		need["stat."+k] = "STAT_KEYS"
+	}
+	for _, m := range regexp.MustCompile(`\{ id: "([a-z]+)"`).FindAllStringSubmatch(js, -1) {
+		for _, part := range []string{"name", "summary", "desc"} {
+			need["preset."+m[1]+"."+part] = "PRESETS"
+		}
+	}
+	for _, f := range listLiteral(t, js, "ABOUT_FIELDS") {
+		for _, part := range []string{"title", "body", "example"} {
+			need["settings.about."+f+"."+part] = "ABOUT_FIELDS"
+		}
+	}
+	for _, s := range listLiteral(t, js, "HELP_SECTIONS") {
+		need["help."+s+".title"] = "HELP_SECTIONS"
+		need["help."+s+".body"] = "HELP_SECTIONS"
+	}
+	if len(need) < 150 {
+		t.Fatalf("found only %d keys in use; the patterns of this test no longer match the code", len(need))
+	}
+	for key, where := range need {
+		if !known(key) {
+			t.Errorf("%s uses %q, which en.json does not have", where, key)
 		}
 	}
 }
