@@ -249,6 +249,7 @@ function tabFromHash() {
     const hash = location.hash.slice(1);
     if (TABS.includes(hash)) showTab(hash);
     else if (hash.startsWith("help-")) showTab("help", true);
+    else showTab("workers", true);
 }
 
 $$(".tab").forEach((btn) => btn.addEventListener("click", () => showTab(btn.dataset.tab)));
