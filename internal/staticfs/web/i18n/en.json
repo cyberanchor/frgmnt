@@ -201,7 +201,7 @@
   "settings.about.workers.body": "How many names a new worker checks at the same time, from 1 to 1000. More workers is faster until the rate limit, the connections or Fragment's throttling hold it back.",
   "settings.about.workers.example": "With 50 workers and an answer time of about 0.4 s, a worker can check up to about 125 names per second, as long as Fragment does not slow the client down.",
   "settings.about.max_conns.title": "Default max connections",
-  "settings.about.max_conns.body": "How many TLS connections to fragment.com a new worker may use, from 1 to 64. Requests share connections (HTTP/2), so a few connections carry many parallel checks.",
+  "settings.about.max_conns.body": "How many TLS connections to fragment.com a new worker may use: from 1 to 64 in the panel (the API accepts up to 1000). Requests share connections (HTTP/2), so a few connections carry many parallel checks.",
   "settings.about.max_conns.example": "",
   "settings.about.rate.title": "Default rate limit",
   "settings.about.rate.body": "The most requests per second a new worker sends, retries included. Starts are spaced evenly, so 5 means one request every 200 ms. 0 means no limit. The limit is per worker: three workers at 5 send up to 15 requests per second together.",
