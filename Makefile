@@ -6,7 +6,13 @@ UPKG    := ./cmd/frgmnt
 GO   := go
 LDFLAGS := -s -w
 
-.PHONY: unified build release run vet fmt tidy test test-suite test-race clean clean-cache
+# Container image: Alpine + the static binary (Containerfile). PODMAN=docker
+# works too. The version tag is the one of internal/version.
+PODMAN  ?= podman
+IMAGE   ?= localhost/frgmnt
+VERSION := $(shell sed -n 's/^const Version = "\(.*\)"/\1/p' internal/version/version.go)
+
+.PHONY: unified build release run vet fmt tidy test test-suite test-race clean clean-cache image
 
 unified:
 	CGO_ENABLED=0 $(GO) build -trimpath -ldflags="$(LDFLAGS)" -o $(UNIFIED) $(UPKG)
@@ -19,6 +25,11 @@ release: unified
 
 run: unified
 	./$(UNIFIED) web
+
+# image builds localhost/frgmnt:<version> and :latest; --pull takes the
+# newest Go and Alpine of the pinned minor releases (their security fixes).
+image:
+	$(PODMAN) build --pull -t $(IMAGE):$(VERSION) -t $(IMAGE):latest -f Containerfile .
 
 vet:
 	$(GO) vet ./...

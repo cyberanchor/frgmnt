@@ -1,0 +1,9 @@
+# The build context is what the Containerfile copies and nothing else: no
+# .git, no data/ with the panel's database and auth.key, no results, lists
+# or page caches. Podman and Docker both read this file.
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+**/*_test.go
