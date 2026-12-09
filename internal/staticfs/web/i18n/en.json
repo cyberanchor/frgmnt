@@ -263,5 +263,10 @@
   "help.languages.title": "Languages",
   "help.languages.body": "English and Russian are built in. Use the menu in the top bar to switch. The choice is remembered in this browser.\n\nTo add a language without rebuilding the panel:\n\n- Download `en.json` with the link below this text.\n- Translate the values. Keep the keys and every {placeholder}.\n- Set `\"_meta\": {\"name\": \"Deutsch\"}`.\n- Save the file as `<data dir>/i18n/de.json`. The file name is the language code, for example de or pt-br.\n- Reload the page.\n\nIn the container, copy the file with `podman cp de.json frgmnt:/data/i18n/de.json`. Keys you leave out are shown in English. A file named like a built-in language, such as ru.json, overrides those strings.",
   "help.troubleshooting.title": "Troubleshooting",
-  "help.troubleshooting.body": "Cannot log in. The token is mistyped or expired, or the key was rotated. Make a new token.\n\nOn a computer without IPv6, the SSH tunnel prints `bind [::1]:8080: Cannot assign requested address`. This is harmless.\n\nA red dot in the top bar means the panel server is not reachable. The tunnel may be closed, or the server may be restarting. The page reconnects by itself.\n\nMany errors: check the server's internet connection, raise the timeout or lower the load.\n\nMany pauses or a stopped run: see Throttling and pauses.\n\nNames rejected: see Name lists for the rules."
+  "help.troubleshooting.body": "Cannot log in. The token is mistyped or expired, or the key was rotated. Make a new token.\n\nOn a computer without IPv6, the SSH tunnel prints `bind [::1]:8080: Cannot assign requested address`. This is harmless.\n\nA red dot in the top bar means the panel server is not reachable. The tunnel may be closed, or the server may be restarting. The page reconnects by itself.\n\nMany errors: check the server's internet connection, raise the timeout or lower the load.\n\nMany pauses or a stopped run: see Throttling and pauses.\n\nNames rejected: see Name lists for the rules.",
+  "progress.empty": "no list",
+  "opt.level.error": "error: errors only",
+  "opt.level.warn": "warn: warnings and errors",
+  "opt.level.info": "info: normal",
+  "opt.level.debug": "debug: every request (noisy)"
 }

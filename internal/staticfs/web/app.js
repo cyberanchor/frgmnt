@@ -342,6 +342,7 @@ function workerNumbers(w) {
 }
 
 function progressText(n) {
+    if (n.total <= 0 && n.checked <= 0) return t("progress.empty");
     if (n.total <= 0) return fmtNum(n.checked);
     return `${fmtNum(n.checked)} / ${fmtNum(n.total)} · ${n.percent.toFixed(0)}%`;
 }
