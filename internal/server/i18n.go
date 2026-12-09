@@ -103,8 +103,12 @@ func cleanLangName(s string) string {
 	return s
 }
 
-// builtinLang reads a built-in language from the static files.
+// builtinLang reads a built-in language from the static files, once; the
+// result is shared, so callers copy its strings before changing them.
 func (s *Server) builtinLang(code string) (*langFile, error) {
+	if v, ok := s.builtinLangs.Load(code); ok {
+		return v.(*langFile), nil
+	}
 	if s.staticFS == nil {
 		return nil, fs.ErrNotExist
 	}
@@ -112,7 +116,12 @@ func (s *Server) builtinLang(code string) (*langFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseLang(data)
+	lf, err := parseLang(data)
+	if err != nil {
+		return nil, err
+	}
+	s.builtinLangs.Store(code, lf)
+	return lf, nil
 }
 
 // customLang reads a language from LangDir. code must match langCodeRE.
@@ -208,13 +217,13 @@ func (s *Server) languages() []langInfo {
 	return out
 }
 
-// usableLang reports whether code is a language whose strings can be
+// usableIn reports whether code is one of langs whose strings can be
 // served (built-in, or a custom file without errors).
-func (s *Server) usableLang(code string) bool {
+func usableIn(langs []langInfo, code string) bool {
 	if !langCodeRE.MatchString(code) {
 		return false
 	}
-	for _, li := range s.languages() {
+	for _, li := range langs {
 		if li.Code == code {
 			return li.Error == "" || li.Source != "custom"
 		}
@@ -290,16 +299,17 @@ func (s *Server) handleI18n(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// loginLang picks the language of the login page: ?lang= (then kept in
-// the cookie), the cookie the panel sets, the browser's Accept-Language,
-// and English.
-func (s *Server) loginLang(w http.ResponseWriter, r *http.Request) string {
-	if q := strings.ToLower(r.URL.Query().Get("lang")); q != "" && s.usableLang(q) {
+// loginLang picks the language of the login page from langs: ?lang=
+// (then kept in the cookie), the cookie the panel sets, the browser's
+// Accept-Language, and English. The page is public, so langs is read once
+// per request.
+func (s *Server) loginLang(w http.ResponseWriter, r *http.Request, langs []langInfo) string {
+	if q := strings.ToLower(r.URL.Query().Get("lang")); q != "" && usableIn(langs, q) {
 		http.SetCookie(w, &http.Cookie{Name: langCookie, Value: q, Path: "/", MaxAge: 365 * 24 * 3600,
 			SameSite: http.SameSiteLaxMode, Secure: secureRequest(r)})
 		return q
 	}
-	if c, err := r.Cookie(langCookie); err == nil && s.usableLang(c.Value) {
+	if c, err := r.Cookie(langCookie); err == nil && usableIn(langs, c.Value) {
 		return c.Value
 	}
 	for _, part := range strings.Split(r.Header.Get("Accept-Language"), ",") {
@@ -307,10 +317,10 @@ func (s *Server) loginLang(w http.ResponseWriter, r *http.Request) string {
 		if tag == "" || tag == "*" {
 			continue
 		}
-		if s.usableLang(tag) {
+		if usableIn(langs, tag) {
 			return tag
 		}
-		if primary, _, ok := strings.Cut(tag, "-"); ok && s.usableLang(primary) {
+		if primary, _, ok := strings.Cut(tag, "-"); ok && usableIn(langs, primary) {
 			return primary
 		}
 	}
@@ -322,8 +332,8 @@ var loginKeyRE = regexp.MustCompile(`\{\{([a-z0-9_.]+)\}\}`)
 
 // renderLogin fills login.html for one language: {{lang}}, {{key}} with
 // the escaped strings (English for missing ones), <!--langs--> with the
-// language links and <!--error--> with the message of a failed login.
-func (s *Server) renderLogin(page []byte, lang string, failed bool) []byte {
+// links to langs and <!--error--> with the message of a failed login.
+func (s *Server) renderLogin(page []byte, lang string, langs []langInfo, failed bool) []byte {
 	en, _, _ := s.langStrings(defaultLang)
 	strs := en
 	if lang != defaultLang {
@@ -348,7 +358,7 @@ func (s *Server) renderLogin(page []byte, lang string, failed bool) []byte {
 	}
 	var links strings.Builder
 	usable := 0
-	for _, li := range s.languages() {
+	for _, li := range langs {
 		if li.Error != "" && li.Source == "custom" {
 			continue
 		}

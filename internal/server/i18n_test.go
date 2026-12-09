@@ -514,3 +514,19 @@ func TestUIKeysHaveEnglishStrings(t *testing.T) {
 		}
 	}
 }
+
+// The built-in strings are parsed once and shared: an override from a
+// custom file must not stick to them once the file is gone.
+func TestI18nOverrideDoesNotStick(t *testing.T) {
+	dir := writeLangFiles(t, map[string]string{"ru.json": `{"tab.workers":"Работники"}`})
+	s := i18nServer(t, dir, false)
+	if _, ru := getLang(t, s, "ru"); ru.Strings["tab.workers"] != "Работники" {
+		t.Fatalf("override not served: %q", ru.Strings["tab.workers"])
+	}
+	if err := os.Remove(filepath.Join(dir, "ru.json")); err != nil {
+		t.Fatal(err)
+	}
+	if _, ru := getLang(t, s, "ru"); ru.Strings["tab.workers"] != "Воркеры" {
+		t.Errorf("after the file was removed: %q, want the built-in Воркеры", ru.Strings["tab.workers"])
+	}
+}

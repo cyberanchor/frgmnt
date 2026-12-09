@@ -18,6 +18,7 @@ import (
 	rpprof "runtime/pprof"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/cyberanchor/frgmnt/internal/auth"
@@ -42,8 +43,11 @@ type Server struct {
 	tlsKey     string
 	pprof      bool   // /debug/pprof/ is served (behind the login)
 	langDir    string // custom translations (<data>/i18n); "" = built-in only
-	mux        *http.ServeMux
-	handler    http.Handler // mux behind guard() and requireToken()
+	// builtinLangs holds the parsed built-in languages, code -> *langFile:
+	// the static files never change, so each is parsed once.
+	builtinLangs sync.Map
+	mux          *http.ServeMux
+	handler      http.Handler // mux behind guard() and requireToken()
 }
 
 // Options bundles dependencies needed to assemble a Server.
@@ -174,7 +178,8 @@ const minimalLogin = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>ac
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet, http.MethodHead:
-		lang := s.loginLang(w, r)
+		langs := s.languages()
+		lang := s.loginLang(w, r, langs)
 		if tok := tokenFrom(r); tok != "" {
 			if _, err := s.keeper.Verify(tok); err == nil {
 				http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -187,7 +192,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 				page = data
 			}
 		}
-		page = s.renderLogin(page, lang, r.URL.Query().Get("failed") != "")
+		page = s.renderLogin(page, lang, langs, r.URL.Query().Get("failed") != "")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Frame-Options", "DENY")
