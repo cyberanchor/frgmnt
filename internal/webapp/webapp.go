@@ -1,12 +1,12 @@
-// Binary fragment_checker_web is a single-binary Fragment.com username
+// Package webapp runs frgmnt's web mode: a Fragment.com username
 // checker with an embedded web panel. It bundles a SQLite store, a small
 // REST API, Server-Sent Events for live progress, and a static frontend.
 //
 // Usage:
 //
-//	fragment_checker_web                                  # default: :8080, ./data
-//	fragment_checker_web -addr 127.0.0.1:9090 -data ./var
-//	fragment_checker_web -log-level debug
+//	frgmnt web                                  # default: :8080, ./data
+//	frgmnt web -addr 127.0.0.1:9090 -data ./var
+//	frgmnt web -log-level debug
 //
 // All web traffic is plain HTTP and binds to 127.0.0.1 by default. Override
 // with -addr to expose it on a LAN interface — at your own risk.
@@ -42,7 +42,7 @@ const Version = version.Version
 
 // ProgName is used in logs and -version; the unified binary sets it to
 // "frgmnt web".
-var ProgName = "fragment_checker_web"
+var ProgName = "frgmnt-web"
 
 func Main(args []string) int {
 	fs := flag.NewFlagSet(ProgName, flag.ContinueOnError)

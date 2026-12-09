@@ -75,8 +75,8 @@ jobs:
           ./frgmnt check -h >/dev/null 2>&1
           ./frgmnt web -h >/dev/null 2>&1
           CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" \
-              -o fragment_checker_web ./cmd/server
-          ./fragment_checker_web -version
+              -o frgmnt-web ./cmd/frgmnt-web
+          ./frgmnt-web -version
 
   container:
     name: container image (Podman, Alpine)

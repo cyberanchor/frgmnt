@@ -563,7 +563,7 @@ GODEBUG=http2debug=2 ./frgmnt check ...                        # the HTTP/2 fram
 
 ```bash
 make unified      # static ./frgmnt (check + web)
-make release      # + the web-only ./fragment_checker_web (cmd/server)
+make release      # + the web-only ./frgmnt-web (cmd/frgmnt-web)
 make test         # go test ./...
 make test-race    # go test -race -count=1 ./...
 make test-suite   # black-box suite: go test ./tests/... -v
@@ -587,7 +587,7 @@ make image        # container image localhost/frgmnt:<version> and :latest (Podm
 
 ```
 cmd/frgmnt/          unified binary: check | web | version
-cmd/server/          web-only entry point (fragment_checker_web)
+cmd/frgmnt-web/      web-only entry point (frgmnt-web)
 internal/cli/        console mode: flags, input, -resume, -filter, results file, summary
 internal/webapp/     web mode bootstrap and shutdown, the token command
 internal/auth/       access tokens: the key in <data>/auth.key, issuing and checking JWTs

@@ -1,6 +1,6 @@
-// Command fragment_checker_web runs only the web panel. The unified binary
-// (cmd/frgmnt) exposes the same mode as `frgmnt web`; "fragment_checker_web
-// token ..." issues an access token like "frgmnt token".
+// Command frgmnt-web runs only the web panel. The unified binary
+// (cmd/frgmnt) exposes the same mode as `frgmnt web`; "frgmnt-web token ..."
+// issues an access token like "frgmnt token".
 package main
 
 import (

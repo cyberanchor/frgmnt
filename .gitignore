@@ -1,6 +1,6 @@
 # Go
 /frgmnt
-/fragment_checker_web
+/frgmnt-web
 *.exe
 *.test
 *.out

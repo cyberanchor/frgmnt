@@ -63,7 +63,7 @@ const Version = version.Version
 
 // ProgName is used in usage text and -version; the unified binary sets it
 // to "frgmnt check".
-var ProgName = "fragment_checker"
+var ProgName = "frgmnt check"
 
 const (
 	// defaultWorkers matches the web panel (checker.DefaultConfig). It used
@@ -1457,7 +1457,7 @@ func printUsage(fs *flag.FlagSet) {
 	fmt.Fprintf(os.Stderr, "%s v%s — production-ready Fragment.com username checker\n\n", ProgName, Version)
 	fmt.Fprintln(os.Stderr, "Build:")
 	fmt.Fprintln(os.Stderr, "  go build -o frgmnt ./cmd/frgmnt    # unified binary")
-	fmt.Fprintln(os.Stderr, "  go build -o fragment_checker ./... # standalone")
+	fmt.Fprintln(os.Stderr, "  go build -o frgmnt-web ./cmd/frgmnt-web # web panel only")
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Examples:")
 	fmt.Fprintf(os.Stderr, "  %s -input names.txt -output results.txt\n", ProgName)

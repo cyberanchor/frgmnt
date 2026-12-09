@@ -1,5 +1,5 @@
 /* ============================================================================
- * fragment_checker — web panel client
+ * frgmnt — web panel client
  * Vanilla ES2020. No framework. All state held in a few maps + the log
  * EventSource; tiles are polled. The code is intentionally flat and short so
  * it is easy to audit/extend.
@@ -103,7 +103,7 @@ const state = {
 /* -------------------------------------------------------------------------- */
 
 // Theme rules:
-//   - On boot we trust localStorage ("fc.theme") so the page paints with the
+//   - On boot we trust localStorage ("frgmnt.theme") so the page paints with the
 //     user's choice immediately, before /api/settings is fetched.
 //   - The first /api/settings response only seeds the theme if there is no
 //     local override yet. After that, the user is authoritative: pressing
@@ -120,10 +120,18 @@ function storageSet(key, value) {
     try { localStorage.setItem(key, value); } catch {}
 }
 
+// THEME_KEY was "fc.theme" before the project was renamed; a saved theme
+// is moved over once so it is not lost.
+const THEME_KEY = "frgmnt.theme";
+if (storageGet(THEME_KEY) === null && storageGet("fc.theme") !== null) {
+    storageSet(THEME_KEY, storageGet("fc.theme"));
+    try { localStorage.removeItem("fc.theme"); } catch {}
+}
+
 function applyTheme(theme, source = "user") {
     const t = theme === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = t;
-    if (source === "user") storageSet("fc.theme", t);
+    if (source === "user") storageSet(THEME_KEY, t);
 }
 
 $("#logout").addEventListener("click", async () => {
@@ -139,7 +147,7 @@ $("#theme-toggle").addEventListener("click", () => {
 // A theme saved in this browser wins. Without one the page starts dark and
 // loadSettings() applies the theme from settings.json. Boot used to store
 // "dark" in localStorage right away, so the server theme never applied.
-const savedTheme = storageGet("fc.theme");
+const savedTheme = storageGet(THEME_KEY);
 applyTheme(savedTheme || "dark", savedTheme ? "user" : "server");
 
 /* -------------------------------------------------------------------------- */
@@ -705,7 +713,7 @@ async function loadSettings() {
         // Only seed the theme from the server when the user has not yet
         // expressed a local preference. After that, localStorage wins until
         // the user explicitly presses Save in the Settings tab.
-        if (state.settings.theme && !storageGet("fc.theme")) {
+        if (state.settings.theme && !storageGet(THEME_KEY)) {
             applyTheme(state.settings.theme, "server");
         }
     } catch (e) { toast("Load settings: " + e.message, "error"); }

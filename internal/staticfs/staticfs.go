@@ -1,7 +1,7 @@
 // Package staticfs embeds the web/ asset bundle and exposes it as an
 // io/fs.FS. Keeping the embed directive next to the assets avoids the
 // `pattern web: no matching files found` error that occurs when the
-// directive is declared in cmd/server/ but the files live elsewhere.
+// directive is declared in a cmd/ package but the files live elsewhere.
 package staticfs
 
 import (

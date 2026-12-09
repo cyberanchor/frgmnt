@@ -1,6 +1,6 @@
-BIN     := fragment_checker_web
+BIN     := frgmnt-web
 UNIFIED := frgmnt
-PKG     := ./cmd/server
+PKG     := ./cmd/frgmnt-web
 UPKG    := ./cmd/frgmnt
 
 GO   := go
