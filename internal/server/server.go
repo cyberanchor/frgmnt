@@ -338,9 +338,13 @@ func (s *Server) Handler() http.Handler { return s.handler }
 // cross-site POST (text/plain needs no CORS preflight), and a full start
 // wipes the worker's previous results.
 //
-//   - State-changing requests must come from the panel itself: a browser
-//     marks cross-site requests with Sec-Fetch-Site and Origin. Clients
-//     that send neither (curl, scripts) are not affected.
+//   - State-changing requests must come from the panel itself. A browser
+//     says where a request comes from in Sec-Fetch-Site, and "same-origin"
+//     (or "none") is enough: Origin can then be "null" for the panel's own
+//     form, as on a no-referrer page or with a privacy setting. Only
+//     without Sec-Fetch-Site (browsers before 2023) must Origin match.
+//     Clients that send neither header (curl, scripts) are not affected.
+//     net/http.CrossOriginProtection works the same way.
 //   - When the panel listens on a loopback address, the Host header must
 //     be a loopback name as well. This stops DNS rebinding, where a hostile
 //     domain resolves to 127.0.0.1 and its pages become "same-origin".
@@ -358,12 +362,15 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		switch r.Method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions:
 		default:
-			if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
+			switch r.Header.Get("Sec-Fetch-Site") {
+			case "same-origin", "none":
+			case "":
+				if origin := r.Header.Get("Origin"); origin != "" && !sameOrigin(origin, r.Host) && !s.originAllowed(origin) {
+					writeError(w, http.StatusForbidden, "cross-origin request blocked")
+					return
+				}
+			default:
 				writeError(w, http.StatusForbidden, "cross-site request blocked")
-				return
-			}
-			if origin := r.Header.Get("Origin"); origin != "" && !sameOrigin(origin, r.Host) && !s.originAllowed(origin) {
-				writeError(w, http.StatusForbidden, "cross-origin request blocked")
 				return
 			}
 		}

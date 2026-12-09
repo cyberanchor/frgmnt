@@ -242,6 +242,7 @@ func TestSameOriginAndScriptRequestsAllowed(t *testing.T) {
 		{"Origin": "http://127.0.0.1:8080", "Sec-Fetch-Site": "same-origin"}, // the panel
 		nil, // curl / scripts send neither header
 		{"Host": "localhost:9000", "Origin": "http://localhost:9000"}, // ssh -L 9000:127.0.0.1:8080
+		{"Origin": "null", "Sec-Fetch-Site": "same-origin"},           // a form on a no-referrer page
 	} {
 		rec := do(t, s, "POST", "/api/workers", "application/json", `{"name":"w"}`, hdr)
 		if rec.Code != http.StatusCreated {
@@ -713,6 +714,14 @@ func TestAccessTokenRequired(t *testing.T) {
 	rec = do(t, s, "POST", "/login", "application/x-www-form-urlencoded", "token="+good, map[string]string{"Origin": "https://evil.example"})
 	if rec.Code != http.StatusForbidden {
 		t.Errorf("cross-site POST /login: %d, want 403", rec.Code)
+	}
+	// What a browser sent for the login form when login.html had
+	// no-referrer: Origin null, but Sec-Fetch-Site same-origin. That got
+	// "cross-origin request blocked", so no browser could log in.
+	rec = do(t, s, "POST", "/login", "application/x-www-form-urlencoded", "token="+good,
+		map[string]string{"Origin": "null", "Sec-Fetch-Site": "same-origin"})
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/" || len(rec.Result().Cookies()) != 1 {
+		t.Errorf("browser POST /login (Origin null, same-origin): %d %s, want a redirect to / with the cookie", rec.Code, rec.Body.String())
 	}
 
 	rec = do(t, s, "POST", "/logout", "", "", withCookie)

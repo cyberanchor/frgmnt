@@ -20,6 +20,18 @@
 - CI builds the image, runs it with the same hardening and checks the
   panel, its Host check and a clean stop.
 
+### Fixed
+
+- No browser could log in to the panel: the token form answered
+  `{"error":"cross-origin request blocked"}`. `login.html` set the referrer
+  policy `no-referrer`, so the browser sent `Origin: null` with the form,
+  and the cross-site check required Origin to match even when
+  `Sec-Fetch-Site` said `same-origin`. Now `Sec-Fetch-Site: same-origin`
+  is enough, as in `net/http.CrossOriginProtection`; Origin is checked
+  only when a browser sends no `Sec-Fetch-Site`. The login page uses the
+  `same-origin` referrer policy, so older browsers send the real Origin.
+  Tests used curl, which sends neither header.
+
 ## 3.0.1 (2026-11-11)
 
 ### Changed
