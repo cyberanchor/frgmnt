@@ -46,8 +46,10 @@ type Server struct {
 	// builtinLangs holds the parsed built-in languages, code -> *langFile:
 	// the static files never change, so each is parsed once.
 	builtinLangs sync.Map
-	mux          *http.ServeMux
-	handler      http.Handler // mux behind guard() and requireToken()
+	// langWarned remembers the custom-file errors already logged.
+	langWarned sync.Map
+	mux        *http.ServeMux
+	handler    http.Handler // mux behind guard() and requireToken()
 }
 
 // Options bundles dependencies needed to assemble a Server.

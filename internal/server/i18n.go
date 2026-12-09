@@ -267,7 +267,10 @@ func (s *Server) langStrings(code string) (map[string]string, string, error) {
 		found = true
 	case errors.Is(err, fs.ErrNotExist):
 	case found:
-		s.bus.Publish(logbus.LevelWarn, "", "translation "+code+".json not used, the built-in strings are: "+err.Error())
+		// Logged once per error: the login page and every panel load ask.
+		if _, seen := s.langWarned.LoadOrStore(code+"\x00"+err.Error(), true); !seen {
+			s.bus.Publish(logbus.LevelWarn, "", "translation "+code+".json not used, the built-in strings are: "+err.Error())
+		}
 	default:
 		return nil, "", err
 	}

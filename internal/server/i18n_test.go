@@ -530,3 +530,19 @@ func TestI18nOverrideDoesNotStick(t *testing.T) {
 		t.Errorf("after the file was removed: %q, want the built-in Воркеры", ru.Strings["tab.workers"])
 	}
 }
+
+// A broken file that overrides a built-in language is logged once, not on
+// every request: the login page and every panel load ask for the strings.
+func TestI18nBrokenOverrideLoggedOnce(t *testing.T) {
+	dir := writeLangFiles(t, map[string]string{"ru.json": `{broken`})
+	s := i18nServer(t, dir, false)
+	for i := 0; i < 3; i++ {
+		if code, _ := getLang(t, s, "ru"); code != http.StatusOK {
+			t.Fatalf("GET /api/i18n/ru: %d", code)
+		}
+	}
+	rec := do(t, s, "GET", "/api/logs?limit=500", "", "", nil)
+	if n := strings.Count(rec.Body.String(), "ru.json not used"); n != 1 {
+		t.Errorf("the broken ru.json was logged %d times, want 1", n)
+	}
+}
