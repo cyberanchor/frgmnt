@@ -42,7 +42,7 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o frgmnt ./cmd/frgmnt
 Go **1.26+** (build releases with the newest Go: the standard library's
 security fixes, in net/http and crypto/tls for one, come with it), no CGO,
 no system SQLite. `./frgmnt version` prints
-`frgmnt 3.1.1` (the console, the panel and its header show the same version); `./frgmnt help`, `./frgmnt check -h` and
+`frgmnt 3.2.0` (the console, the panel and its header show the same version); `./frgmnt help`, `./frgmnt check -h` and
 `./frgmnt web -h` and `./frgmnt token -h` list every flag. The old shorthands still work:
 `./frgmnt -input ...` runs `check`, `./frgmnt -addr ...` runs `web`.
 
@@ -176,6 +176,9 @@ answers with a Cloudflare challenge (see above).
   `data/settings.json`. Five presets, from *careful* (2 requests a second)
   to *aggressive* (250 parallel checks, no limit), fill the defaults or a
   single worker's editor, and every field is described under the form.
+- **Lists on the server**: files you put into the lists folder (in the
+  container `~/frgmnt-lists`) load into a worker without an upload, see
+  [Lists on the server](#lists-on-the-server).
 - **Languages**: English and Russian, chosen in the top bar (the login page
   follows the choice); more without a rebuild, see [Languages](#languages).
 - **Help** tab: the workers, lists, statuses, presets, throttling and what
@@ -194,11 +197,33 @@ answers with a Cloudflare challenge (see above).
 | `-cache-dir` / `-no-cache` | `<data>/pagecache` | Page cache directory, or no cache |
 | `-cache-ttl` / `-cache-sold-ttl` | `2m` / `168h` | TTL of auction/sale pages and of sold pages |
 | `-allow-host` | | Host names the panel answers to besides `localhost`, comma-separated: the domain of a reverse proxy in front of it |
+| `-lists-dir` | `<data>/lists` | Folder of name lists that workers load without an upload |
 | `-tls-cert` / `-tls-key` | | PEM certificate (full chain) and key: serve HTTPS; the files are read again every 10 s, so renewals apply without a restart |
 | `-base-url` | | Another Fragment base URL (tests, mirrors) |
 | `-pprof` | | Serve pprof under `/debug/pprof/`, behind the login |
 | `-tls-keylog` | | Append the TLS keys of every run to a file for Wireshark (keep it private) |
 | `-version` | | Print the version |
+
+### Lists on the server
+
+Lists you generate on the server need no upload. Put them into the lists
+folder, and in a worker's Input / Results pick one under "Files on the
+server": the panel reads the file itself, with the same parsing and the
+same 100 MB limit as an upload. The folder is `<data>/lists` (made at
+start) or the one given with `-lists-dir`; in the container,
+`frgmnt-run.sh` and the Quadlet unit mount `~/frgmnt-lists` of the account
+there, read-only. Only plain files directly in the folder are offered and
+read: no subfolders, no symbolic links (they could point anywhere), no
+FIFOs, no hidden files.
+
+```bash
+mkdir -p ~/frgmnt-lists
+./generate-logins > ~/frgmnt-lists/logins-2026-12.txt   # anything that writes a file
+```
+
+`GET /api/lists` lists the files; `POST /api/workers/{id}/input/file
+{"name":"logins-2026-12.txt"}` loads one (404 for an unknown file, 400 for
+a name with a folder part, a link or a FIFO, 413 over 100 MB).
 
 ### Languages
 
@@ -294,6 +319,8 @@ In a container, see [Container (Podman)](#container-podman).
 | GET | `/debug/pprof/...` | pprof, with `frgmnt web -pprof` only |
 | GET | `/api/logs` · `/api/logs/stream` | Recent log entries (`?topic=ID&limit=N`), SSE live tail |
 | GET | `/api/i18n` · `/api/i18n/{lang}` | The languages (with the reason a custom file is not used); the strings of one |
+| GET | `/api/lists` | The files of the lists folder (name, size, time) |
+| POST | `/api/workers/{id}/input/file` | Load names from a file of the lists folder: `{"name": "logins.txt"}` |
 
 Bodies are JSON (50 MB cap; uploads 100 MB). Config limits: `workers` and
 `max_conns` up to 1000, `rate_rps` up to 1000, `retries` up to 10,
@@ -324,6 +351,7 @@ data/
   pagecache/       # gzipped Fragment pages + JSON metadata, two-level shards
   traces/          # <id>.jsonl.gz (+ <id>.1.jsonl.gz): the traces of workers with "Write a trace" (mode 0600)
   i18n/            # <code>.json: your own translations (see Languages)
+  lists/           # name lists for workers (see Lists on the server); in the container ~/frgmnt-lists
 ```
 
 ## Container (Podman)

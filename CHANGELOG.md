@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.2.0 (2026-12-10)
+
+### Added
+
+- Lists on the server: files in the lists folder (`<data>/lists`, or
+  `-lists-dir`) load into a worker without an upload, under "Files on the
+  server" in its Input / Results. `GET /api/lists` lists them, `POST
+  /api/workers/<id>/input/file` loads one, with the parsing and the 100 MB
+  limit of an upload. Only plain files directly in the folder are offered
+  and read: no subfolders, links, FIFOs or hidden files.
+- `frgmnt-run.sh` and the Quadlet unit mount `~/frgmnt-lists` of the
+  account on `/data/lists`, read-only, and add group 0 to the panel's
+  process: in rootless Podman that is the account's own group, so the
+  panel can read files of mode 640 there.
+
+### Fixed
+
+- Loading a list into a worker that does not exist answered 500; it is
+  404 now (web audit WEB-06).
+
 ## 3.1.1 (2026-12-10)
 
 ### Security

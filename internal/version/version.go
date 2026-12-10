@@ -4,4 +4,4 @@
 package version
 
 // Version is the release of every mode and of the panel.
-const Version = "3.1.1"
+const Version = "3.2.0"
