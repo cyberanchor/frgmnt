@@ -358,7 +358,11 @@ run by rootless Podman ([`deploy/podman/`](deploy/podman/)). The panel runs
 as an unprivileged user (uid 10001) on a read-only root filesystem, with no
 capabilities, `no-new-privileges`, Podman's seccomp filter and an SELinux
 label of its own. Everything it writes is in the volume `frgmnt-data`,
-mounted at `/data` (`nodev,nosuid,noexec`). The port is published on the
+mounted at `/data` (`nodev,nosuid,noexec`). The account's folder
+`~/frgmnt-lists` is mounted read-only at `/data/lists`
+([lists on the server](#lists-on-the-server)); the panel also gets group 0,
+which rootless Podman maps to the account's own group, so it can read the
+account's files of mode 640 there. The port is published on the
 host's `127.0.0.1:8080` only. There is no CPU or memory limit: the panel
 runs as fast as a binary started by hand.
 
@@ -372,6 +376,7 @@ mkdir -p ~/.config/containers/systemd
 cp deploy/podman/frgmnt.container deploy/podman/frgmnt-data.volume \
    ~/.config/containers/systemd/
 systemctl --user daemon-reload
+mkdir -p ~/frgmnt-lists                              # the lists folder: the unit mounts it
 systemctl --user start frgmnt
 loginctl enable-linger "$USER"                       # start at boot, without a login
 
@@ -444,6 +449,7 @@ Backup and restore, with the panel stopped (a consistent `data.db`):
 
 ```bash
 podman volume export frgmnt-data -o frgmnt-data.tar
+chmod 600 frgmnt-data.tar                  # it holds auth.key; podman writes it 0644
 # restore into an empty volume (remove the stopped container first if it
 # still exists: podman rm frgmnt), then give its root to the container's user
 podman volume rm frgmnt-data && podman volume create frgmnt-data
@@ -493,7 +499,7 @@ file --64 KB chunks--> names --> dedup, -resume skip --> queue (4,096) --> N wor
 In the panel an uploaded list is parsed while it arrives into a compact
 list, then stored in one transaction; a run reads it from the database 500
 names at a time into a 1,024-name queue, and results are saved in batches
-of 32 rows or every 250 ms. When the database is busy (another tile stores a
+of 32 rows or every 250 ms. When the database is busy (another worker stores a
 big list) the writer keeps its rows and tries again, and the checks wait
 for it instead of losing results.
 
@@ -651,7 +657,9 @@ make image        # container image localhost/frgmnt:<version> and :latest (Podm
   `server_test.go`).
 - [CI](.github/workflows/ci.yml) on the two Go releases that get security fixes
   (`stable` and `oldstable`): gofmt, vet, race tests, the black-box suite,
-  govulncheck and the release build.
+  govulncheck and the release build. A third job builds the container image
+  and runs it hardened as `frgmnt-run.sh` does: the panel, the Host check, a
+  list loaded from a mounted lists folder, and a clean stop.
 
 ## Project layout
 
