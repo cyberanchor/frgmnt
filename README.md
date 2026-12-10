@@ -2,28 +2,25 @@
 
 <h1> frgmnt </h1>
 
-<sub>Fragment.com username availability checker. One static Go binary with two modes: a console checker for big lists and a web panel with worker tiles, resume and live progress. Every verdict carries a confidence score and the evidence behind it.</sub>
+<sub>Fragment.com username checker: one static Go binary, a console mode for big lists and a web panel.</sub>
 
-<kbd>🔎 Usernames</kbd> <kbd>⚡ Concurrent</kbd> <kbd>⏯️ Resume</kbd> <kbd>🗄️ Page cache</kbd> <kbd>🖥️ Web panel</kbd> <kbd>⌨️ Console</kbd>
+<kbd>🖥️ Web panel</kbd> <kbd>⌨️ Console</kbd> <kbd>⏯️ Resume</kbd> <kbd>🌐 EN / RU</kbd>
 
 ![GitHub Stars](https://img.shields.io/github/stars/cyberanchor/frgmnt?color=green&style=social)
 ![GitHub Forks](https://img.shields.io/github/forks/cyberanchor/frgmnt?color=green&style=social)
 ![GitHub Issues](https://img.shields.io/github/issues/cyberanchor/frgmnt?color=green&style=flat-square)
 ![GitHub Pull Requests](https://img.shields.io/github/issues-pr/cyberanchor/frgmnt?color=green&style=flat-square)
 ![GitHub Contributors](https://img.shields.io/github/contributors/cyberanchor/frgmnt?color=green&style=flat-square)
+[![Last Commit](https://img.shields.io/github/last-commit/cyberanchor/frgmnt/main?color=green&style=flat-square)](https://github.com/cyberanchor/frgmnt/commits/main)
 
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white&style=flat-square)](https://go.dev/)
 [![SQLite](https://img.shields.io/badge/SQLite-pure_Go-003B57?logo=sqlite&logoColor=white&style=flat-square)](https://pkg.go.dev/modernc.org/sqlite)
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white&style=flat-square)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white&style=flat-square)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black&style=flat-square)
 [![CI](https://img.shields.io/github/actions/workflow/status/cyberanchor/frgmnt/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/cyberanchor/frgmnt/actions/workflows/ci.yml)
+[![Donate: XMR](https://img.shields.io/badge/donate-XMR-FF6600?logo=monero&logoColor=white&style=flat-square)](#donate)
 
 </div>
 
-> **Based on:** the public username pages of [fragment.com](https://fragment.com/) (`https://fragment.com/username/<name>`). No API key and no Telegram account are needed.
-
-> **Output:** the console mode writes one `@name | status` line per name to `results.txt`; the web mode keeps workers, inputs and results in SQLite ([`data/data.db`](#data-layout)) and serves them over a REST + SSE API.
+> Checks the public pages `fragment.com/username/<name>`: no API key, no Telegram account. The console writes `@name | status` lines; the panel keeps workers and results in SQLite ([`data/data.db`](#data-layout)) behind a REST API.
 
 ## Quick start
 
@@ -674,6 +671,14 @@ internal/staticfs/   embedded panel (index.html, styles.css, app.js, i18n.js, i1
 tests/               black-box suite and HTML fixtures
 Containerfile        container image: Alpine + the static binary, uid 10001
 deploy/podman/       rootless Podman: Quadlet units (container, data volume), frgmnt-run.sh without them
+```
+
+## Donate
+
+Support this project with Monero (XMR):
+
+```
+4BEb8AUfSwQbGaHSVnBn2sMkFsYvrA6Eq4UyEf3JtcEZJd9eSm96YiZZwMWunKq6fUZSuAomwY4P835ybppBxi3NRY2ncMY
 ```
 
 ## Contributors
