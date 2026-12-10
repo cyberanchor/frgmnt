@@ -245,7 +245,7 @@
   "help.views.title": "Workers views",
   "help.views.body": "The Workers tab has four layouts. Switch them with the buttons above the workers. Your choice is remembered in this browser.\n\n- Cards: one tile per worker with its counters.\n- List: one compact line per worker.\n- Table: one row per worker. Click a column header to sort.\n- Master–detail: the workers on the left, and the selected worker on the right with its counters, input and results.\n\nEvery layout has the same actions. The Table and Master–detail views also show each worker's pause count.",
   "help.lists.title": "Name lists",
-  "help.lists.body": "Paste names into the text box, or upload a .txt or .csv file of up to 100 MB. Names can be separated by new lines, spaces, tabs, commas or semicolons. A \"|\" ends the names of its line, so a downloaded results file can be loaded back.\n\nA valid name has 4 to 32 characters: a to z, 0 to 9 and _. It starts with a letter and does not end with _. A leading @ is removed, case is ignored and duplicates are dropped. Invalid names are counted as rejected. A UTF-8 byte order mark is ignored.\n\nA new list replaces the old one. Results of names that are in both lists are kept, and the others are deleted. The panel asks first. Download the results before you load a new list if you need them.",
+  "help.lists.body": "Paste names into the text box, or upload a .txt or .csv file of up to 100 MB. Names can be separated by new lines, spaces, tabs, commas or semicolons. A \"|\" ends the names of its line, so a downloaded results file can be loaded back.\n\nA valid name has 4 to 32 characters: a to z, 0 to 9 and _. It starts with a letter and does not end with _. A leading @ is removed, case is ignored and duplicates are dropped. Invalid names are counted as rejected. A UTF-8 byte order mark is ignored.\n\nA new list replaces the old one. Results of names that are in both lists are kept, and the others are deleted. The panel asks first. Download the results before you load a new list if you need them.\n\nLists can also stay on the server. Put .txt or .csv files into the lists folder and pick one under Files on the server in a worker's Input / Results; the panel reads the file itself, with the same rules and the same 100 MB limit as an upload. In the container that folder is `~/frgmnt-lists` of the account that runs it (`frgmnt-run.sh` mounts it read-only); without the container it is `<data dir>/lists`, or the folder given with `-lists-dir`. Only plain files directly in the folder are offered: no subfolders, links or hidden files.",
   "help.statuses.title": "Result statuses",
   "help.statuses.body": "Each checked name gets one of these statuses:\n\n- free: Fragment has no page for the name (not a collectible, not on sale). A regular Telegram account may still use it.\n- taken: the name is in use on Telegram, and Fragment shows it as taken.\n- sold: a collectible name that was sold.\n- reserved: Fragment sends this name to its main page while other names get normal answers. This is rare; such names are usually reserved by Telegram.\n- auction: on auction now.\n- available: on sale at a fixed price.\n- unknown: Fragment answered with a page layout the checker does not recognise.\n- error: no answer after all retries, for example a network error, a timeout, a server error or a challenge.",
   "help.results.title": "Results",
@@ -268,5 +268,15 @@
   "opt.level.error": "error: errors only",
   "opt.level.warn": "warn: warnings and errors",
   "opt.level.info": "info: normal",
-  "opt.level.debug": "debug: every request (noisy)"
+  "opt.level.debug": "debug: every request (noisy)",
+  "details.serverFiles": "Files on the server",
+  "details.loadServer": "Load",
+  "details.refreshServer": "Refresh the list of files",
+  "details.serverEmpty": "No files in {dir} yet. Put lists there on the server; see Help, Name lists.",
+  "details.serverError": "The lists folder cannot be read: {error}",
+  "details.serverTruncated": "Only the first {n} files are shown.",
+  "details.loadedServer": "{file}: accepted {accepted}, rejected {rejected}",
+  "unit.b": "{n} B",
+  "unit.kb": "{n} KB",
+  "unit.mb": "{n} MB"
 }

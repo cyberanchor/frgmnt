@@ -186,6 +186,7 @@
                         <li><code>GET /api/settings</code> · <code>PUT /api/settings {...}</code></li>
                         <li><code>GET /api/logs?limit=50&amp;topic=&lt;id&gt;</code></li>
                         <li><code>GET /api/i18n</code> · <code>GET /api/i18n/&lt;lang&gt;</code></li>
+                        <li><code>GET /api/lists</code> · <code>POST /api/workers/&lt;id&gt;/input/file {"name":"logins.txt"}</code></li>
                     </ul>
                 </details>
             </div>
@@ -293,6 +294,17 @@
                         </label>
                         <button class="btn primary" id="details-load-text" data-i18n="details.loadText">Load from text</button>
                         <span class="muted" id="details-input-info"></span>
+                    </div>
+                    <div class="server-files">
+                        <span class="field-label" data-i18n="details.serverFiles">Files on the server</span>
+                        <div class="server-files-row">
+                            <select id="details-server-file" data-i18n-aria="details.serverFiles" aria-label="Files on the server"></select>
+                            <button class="btn" id="details-load-server" data-i18n="details.loadServer">Load</button>
+                            <button class="icon-btn" id="details-refresh-server" data-i18n-title="details.refreshServer" data-i18n-aria="details.refreshServer" title="Refresh the list of files">
+                                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+                            </button>
+                        </div>
+                        <p class="muted" id="details-server-hint"></p>
                     </div>
                 </div>
                 <div class="details-right">

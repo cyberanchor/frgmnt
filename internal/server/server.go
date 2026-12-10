@@ -43,6 +43,7 @@ type Server struct {
 	tlsKey     string
 	pprof      bool   // /debug/pprof/ is served (behind the login)
 	langDir    string // custom translations (<data>/i18n); "" = built-in only
+	listsDir   string // name lists on the server (<data>/lists); "" = none
 	// builtinLangs holds the parsed built-in languages, code -> *langFile:
 	// the static files never change, so each is parsed once.
 	builtinLangs sync.Map
@@ -77,6 +78,10 @@ type Options struct {
 	// LangDir holds custom translations, <code>.json (see i18n.go); the
 	// web mode uses <data>/i18n. "" offers the built-in languages only.
 	LangDir string
+
+	// ListsDir holds name lists that a worker can load without an upload
+	// (see lists.go); the web mode uses <data>/lists. "" turns that off.
+	ListsDir string
 }
 
 // New assembles a Server but does NOT start listening.
@@ -93,6 +98,7 @@ func New(opt Options) *Server {
 		tlsKey:     opt.TLSKey,
 		pprof:      opt.Pprof,
 		langDir:    opt.LangDir,
+		listsDir:   opt.ListsDir,
 		mux:        http.NewServeMux(),
 	}
 	s.routes()
@@ -518,6 +524,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("/api/logs/stream", s.handleLogStream)
 	s.mux.HandleFunc("/api/i18n", s.handleI18n)
 	s.mux.HandleFunc("/api/i18n/", s.handleI18n)
+	s.mux.HandleFunc("/api/lists", s.handleLists)
 	if s.pprof {
 		// CPU, heap, goroutines, block and mutex contention, the execution
 		// trace; behind requireToken like every other path.
@@ -862,6 +869,8 @@ func (s *Server) handleWorkerItem(w http.ResponseWriter, r *http.Request) {
 		s.handleWorkerInput(w, r, id)
 	case "input/upload":
 		s.handleWorkerInputUpload(w, r, id)
+	case "input/file":
+		s.handleWorkerInputFile(w, r, id)
 	case "start":
 		s.handleWorkerStart(w, r, id)
 	case "stop":

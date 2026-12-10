@@ -1206,6 +1206,24 @@ main {
 .details-right .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: stretch; }
 .details-right .row .btn { flex: 1 1 auto; justify-content: center; text-align: center; }
 
+/* Lists kept on the server, under the upload buttons. */
+.server-files { display: flex; flex-direction: column; gap: 6px; }
+.server-files-row { display: flex; gap: var(--space-2); align-items: center; }
+.server-files-row select {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg-input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 7px 8px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+}
+.server-files-row select:disabled { opacity: 0.6; }
+.server-files-row .btn { white-space: nowrap; font-size: 13.5px; line-height: 20px; }
+#details-server-hint:empty { display: none; }
+
 @media (max-width: 720px) {
     .tab { white-space: nowrap; }
     .panel-head { flex-wrap: wrap; gap: var(--space-2); }

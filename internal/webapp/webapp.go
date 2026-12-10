@@ -50,6 +50,7 @@ func Main(args []string) int {
 	var (
 		addr         = fs.String("addr", "127.0.0.1:8080", "HTTP listen address")
 		dataDir      = fs.String("data", "./data", "directory for SQLite DB and settings.json")
+		listsDir     = fs.String("lists-dir", "", "folder of name lists that workers can load without an upload (default <data>/lists)")
 		logLevel     = fs.String("log-level", "info", "log level: error, warn, info, debug (a worker's every request is in its trace file)")
 		cacheDir     = fs.String("cache-dir", "", "page cache directory (default <data>/pagecache)")
 		cacheTTL     = fs.Duration("cache-ttl", 2*time.Minute, "TTL for volatile pages (auction/available)")
@@ -145,6 +146,21 @@ func Main(args []string) int {
 		bus.Publish(logbus.LevelWarn, "", "custom translations are off: "+err.Error())
 		langDir = ""
 	}
+	// Name lists on the server: <data>/lists unless -lists-dir names
+	// another folder (in the container a folder of the host is mounted
+	// on <data>/lists, read-only).
+	lists := *listsDir
+	if lists == "" {
+		lists = filepath.Join(absData, "lists")
+		if err := os.MkdirAll(lists, 0o755); err != nil {
+			bus.Publish(logbus.LevelWarn, "", "the lists folder cannot be created: "+err.Error())
+		}
+	} else if abs, err := filepath.Abs(lists); err == nil {
+		lists = abs
+	}
+	if st, err := os.Stat(lists); err != nil || !st.IsDir() {
+		bus.Publish(logbus.LevelWarn, "", "the lists folder "+lists+" is not a readable folder; workers can still take uploads")
+	}
 	srv := server.New(server.Options{
 		Addr:       *addr,
 		AllowHosts: splitHosts(*allowHosts),
@@ -157,6 +173,7 @@ func Main(args []string) int {
 		TLSKey:     *tlsKey,
 		Pprof:      *pprofOn,
 		LangDir:    langDir,
+		ListsDir:   lists,
 	})
 	if *pprofOn {
 		profiling.EnableContention()

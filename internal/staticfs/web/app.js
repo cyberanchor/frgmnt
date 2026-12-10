@@ -1011,6 +1011,7 @@ async function openDetails(id, inline = false) {
     $("#details-download").href = `/api/workers/${id}/results/download`;
     $("#details-trace").href = `/api/workers/${id}/trace`;
     if (!inline) detailsModal.removeAttribute("hidden");
+    refreshServerFiles();
     await loadDetailsResults(id);
 }
 
@@ -1074,6 +1075,54 @@ function buildResultRow(r) {
     if (state.detailsFilter !== "all" && state.detailsFilter !== r.status) row.style.display = "none";
     return row;
 }
+
+// fmtSize prints a file size: "820 B", "12.4 KB", "3.1 MB".
+function fmtSize(n) {
+    if (n < 1024) return t("unit.b", { n: fmtNum(n) });
+    if (n < 1048576) return t("unit.kb", { n: (n / 1024).toFixed(1) });
+    return t("unit.mb", { n: (n / 1048576).toFixed(1) });
+}
+
+// Lists kept on the server (GET /api/lists): a worker loads one without
+// an upload. The menu is filled whenever the details open.
+async function refreshServerFiles() {
+    const sel = $("#details-server-file");
+    const hint = $("#details-server-hint");
+    const keep = sel.value;
+    let data;
+    try { data = await api("GET", "/api/lists"); }
+    catch (e) { data = { files: [], error: e.message }; }
+    const files = (data && data.files) || [];
+    const when = (s) => {
+        try { return new Date(s).toLocaleString(I18N.lang, { dateStyle: "short", timeStyle: "short" }); }
+        catch { return ""; }
+    };
+    sel.replaceChildren(...files.map((f) =>
+        h("option", { value: f.name, text: `${f.name} — ${fmtSize(f.size)} · ${when(f.modified)}` })));
+    if (files.some((f) => f.name === keep)) sel.value = keep;
+    sel.disabled = files.length === 0;
+    $("#details-load-server").disabled = files.length === 0;
+    if (data && data.error) hint.textContent = t("details.serverError", { error: data.error });
+    else if (files.length === 0) hint.textContent = t("details.serverEmpty", { dir: (data && data.dir) || "" });
+    else if (data.truncated) hint.textContent = t("details.serverTruncated", { n: fmtNum(files.length) });
+    else hint.textContent = "";
+}
+
+$("#details-refresh-server").addEventListener("click", refreshServerFiles);
+
+$("#details-load-server").addEventListener("click", async () => {
+    const id = detailsCurrentId;
+    const name = $("#details-server-file").value;
+    if (!id || !name) return;
+    try {
+        if (!(await confirmNewList(id))) return;
+        const res = await api("POST", `/api/workers/${id}/input/file`, { name });
+        $("#details-input-info").textContent =
+            t("details.loadedServer", { file: name, accepted: fmtNum(res.accepted), rejected: fmtNum(res.rejected) });
+        toast(tn("toast.loaded", res.accepted), "ok");
+        await loadWorkers();
+    } catch (e) { toast(e.message, "error"); }
+});
 
 // confirmNewList asks before a new list replaces one that has results:
 // the results of names that are not in the new list are deleted.
