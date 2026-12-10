@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.1.1 (2026-12-10)
+
+### Security
+
+- Every Go module is updated to its latest version. golang.org/x/sys
+  v0.22.0 → v0.51.0 fixes GO-2026-5024 (Windows only; frgmnt did not
+  call the affected function). modernc.org/sqlite v1.34.1 → v1.64.0,
+  with modernc.org/libc v1.83.1, moves the database engine from SQLite
+  3.46.0 to 3.54.1; go-humanize, go-isatty and go-strftime are updated
+  as well. govulncheck finds no known vulnerability in the code, in the
+  required modules or in the built binary.
+
+### Changed
+
+- CI runs actions/checkout v7, actions/setup-go v7 and actions/cache v6
+  (Node.js 24).
+- go.mod says `go 1.26.0`, as a dependency needs the full version; Go
+  1.26 and 1.27 still build frgmnt.
+
 ## 3.1.0 (2026-12-09)
 
 ### Added

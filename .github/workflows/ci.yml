@@ -27,16 +27,16 @@ jobs:
       # Test each job on its own Go, never a toolchain go.mod might ask for.
       GOTOOLCHAIN: local
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Go ${{ matrix.go }}
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: ${{ matrix.go }}
           cache: true
 
       - name: Cache Go build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cache/go-build
@@ -82,7 +82,7 @@ jobs:
     name: container image (Podman, Alpine)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: podman build
         run: podman build --pull -t localhost/frgmnt:ci -f Containerfile .
