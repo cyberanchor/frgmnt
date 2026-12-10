@@ -89,12 +89,17 @@ jobs:
 
       - name: run it hardened, as deploy/podman/frgmnt.container does
         run: |
+          # A lists folder of the host, mounted as frgmnt-run.sh does; its
+          # file has mode 640, as with a umask of 027.
+          mkdir -p ci-lists && printf 'alice_one\nbobby_two\nbad\n' > ci-lists/ci-logins.txt
+          chmod 640 ci-lists/ci-logins.txt
           podman run -d --name frgmnt \
               --read-only --read-only-tmpfs=false \
               --tmpfs /tmp:rw,noexec,nosuid,nodev,mode=1777 \
               --cap-drop all --security-opt no-new-privileges \
               --user 10001:10001 --http-proxy=false \
               -v frgmnt-data:/data:rw,nodev,nosuid,noexec \
+              -v "$PWD/ci-lists:/data/lists:ro,z,nodev,nosuid,noexec" --group-add 0 \
               -p 127.0.0.1:8080:8080 localhost/frgmnt:ci
           for i in $(seq 1 30); do
             curl -fsS -o /dev/null http://127.0.0.1:8080/login && break
@@ -104,6 +109,12 @@ jobs:
           TOKEN=$(podman exec frgmnt frgmnt token -data /data -name ci)
           curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8080/api/health
           echo
+          # The lists folder: the file is offered and loads into a worker.
+          A="Authorization: Bearer $TOKEN"
+          curl -fsS -H "$A" http://127.0.0.1:8080/api/lists | jq -e '.files[] | select(.name == "ci-logins.txt")'
+          id=$(curl -fsS -H "$A" -X POST http://127.0.0.1:8080/api/workers -d '{"name":"ci"}' | jq -r .id)
+          curl -fsS -H "$A" -X POST "http://127.0.0.1:8080/api/workers/$id/input/file" \
+              -d '{"name":"ci-logins.txt"}' | jq -e '.accepted == 2 and .rejected == 1'
           # The Host check stays on for the 0.0.0.0 listener (-allow-host).
           code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: rebind.example' \
               http://127.0.0.1:8080/login)

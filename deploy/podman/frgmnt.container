@@ -36,12 +36,17 @@ PublishPort=127.0.0.1:8080:8080
 
 # Database, settings, access key, page cache, traces, console lists.
 Volume=frgmnt-data.volume:/data:rw,nodev,nosuid,noexec
+# Name lists of the account, offered under "Files on the server"
+# (mkdir -p ~/frgmnt-lists first). Group 0 is the account's own group in
+# rootless Podman: the panel can read files of mode 640 there.
+Volume=%h/frgmnt-lists:/data/lists:ro,z,nodev,nosuid,noexec
 
 # The unprivileged user of the image. On the host it is a subordinate uid
 # of the account (100000 + 10000 by default): it owns the volume and
 # nothing else.
 User=10001
 Group=10001
+GroupAdd=0
 
 # Read-only root filesystem: only /data and a private /tmp are writable.
 ReadOnly=true
