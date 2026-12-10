@@ -909,3 +909,12 @@ func TestTraceDownloadAPI(t *testing.T) {
 		t.Errorf("unknown worker: %d, want 404", rec.Code)
 	}
 }
+
+// Loading a list into an unknown worker answered 500 (web audit WEB-06),
+// for pasted text and uploads alike.
+func TestInputUnknownWorkerIs404(t *testing.T) {
+	s, _ := newTestServer(t)
+	if rec := do(t, s, "POST", "/api/workers/no-such-worker/input", "application/json", `{"text":"alice_one"}`, nil); rec.Code != http.StatusNotFound {
+		t.Errorf("input for an unknown worker: %d %s, want 404", rec.Code, rec.Body.String())
+	}
+}

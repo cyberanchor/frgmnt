@@ -968,6 +968,11 @@ func (s *Server) storeInput(w http.ResponseWriter, r *http.Request, id string, l
 			writeError(w, http.StatusConflict, err.Error())
 			return
 		}
+		// An unknown worker was answered with 500 (web audit WEB-06).
+		if errors.Is(err, worker.ErrNotFound) {
+			writeError(w, http.StatusNotFound, err.Error())
+			return
+		}
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
