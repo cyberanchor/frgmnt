@@ -16,7 +16,6 @@
 [![Go](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white&style=flat-square)](https://go.dev/)
 [![SQLite](https://img.shields.io/badge/SQLite-pure_Go-003B57?logo=sqlite&logoColor=white&style=flat-square)](https://pkg.go.dev/modernc.org/sqlite)
 [![CI](https://img.shields.io/github/actions/workflow/status/cyberanchor/frgmnt/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/cyberanchor/frgmnt/actions/workflows/ci.yml)
-[![Donate: XMR](https://img.shields.io/badge/donate-XMR-FF6600?logo=monero&logoColor=white&style=flat-square)](#donate)
 
 </div>
 
@@ -679,14 +678,6 @@ internal/staticfs/   embedded panel (index.html, styles.css, app.js, i18n.js, i1
 tests/               black-box suite and HTML fixtures
 Containerfile        container image: Alpine + the static binary, uid 10001
 deploy/podman/       rootless Podman: Quadlet units (container, data volume), frgmnt-run.sh without them
-```
-
-## Donate
-
-Support this project with Monero (XMR):
-
-```
-4BEb8AUfSwQbGaHSVnBn2sMkFsYvrA6Eq4UyEf3JtcEZJd9eSm96YiZZwMWunKq6fUZSuAomwY4P835ybppBxi3NRY2ncMY
 ```
 
 ## Contributors
